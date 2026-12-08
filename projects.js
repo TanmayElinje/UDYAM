@@ -1,4 +1,4 @@
-// UDYAM Showcase – project data. This is the only file you need to edit.
+// UDYAM site settings + project data. This is the only file you need to edit.
 // One block per participating team. Copy a block to add a team.
 //   id      : short unique code, used in the stall QR link (letters, numbers, dashes)
 //   video   : YouTube (unlisted is fine) or Google Drive link ("Anyone with the link" can view). Leave '' if none.
@@ -10,6 +10,7 @@ const EVENT = {
   title: 'UDYAM',
   subtitle: 'Project Showcase',
   edition: '', // e.g. 'Exhibition: 12 Aug 2027 • C-DAC Kharghar'
+  endpoint: 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE', // Web app URL of apps-script/Code.gs (used by voting + feedback)
 };
 
 const PROJECTS = [

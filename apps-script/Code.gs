@@ -1,13 +1,22 @@
 /**
- * UDYAM Panel Feedback – backend (Google Apps Script bound to a Google Sheet).
- * Receives submissions from the GitHub Pages app and stores one row per panelist per project.
- * Re-submitting for the same panelist + project overwrites the earlier row.
+ * UDYAM – backend for the Day 1 voting app and the Day 2 panel feedback form.
+ * Google Apps Script bound to one Google Sheet. One deployment serves both pages.
+ *
+ * Tabs (created by setup()):
+ *   Employees      – allowed employee IDs (col A) and names (col B). Empty = any ID accepted.
+ *   Votes          – one row per employee; each ID can vote once.
+ *   Results        – live vote count per project (formula).
+ *   Panel Feedback – one row per panelist per project; re-submitting updates the row.
+ *
+ * Script properties (Project Settings -> Script properties), kept out of code because the repo is public:
+ *   PIN            – event PIN for the panel feedback form (required for feedback).
+ *   VOTING_CLOSED  – set to true to stop accepting votes (e.g. at 4 PM on Day 1).
  */
 
-// Event PIN lives in Project Settings -> Script properties (key: PIN), not in code, because this repo is public.
-const PIN = PropertiesService.getScriptProperties().getProperty('PIN');
+const VOTES_PER_EMPLOYEE = 5;
+const props = () => PropertiesService.getScriptProperties();
 
-const COLUMNS = [
+const FEEDBACK_COLUMNS = [
   ['Timestamp', null],
   ['Panelist Name', 'panelist'],
   ['Project Title', 'project'],
@@ -21,43 +30,101 @@ const COLUMNS = [
   ['Overall Recommendation', 'recommendation'],
   ['Other comments', 'comments'],
 ];
-const REQUIRED = ['panelist', 'project', 'impressed', 'improve', 'recommendation'];
+const FEEDBACK_REQUIRED = ['panelist', 'project', 'impressed', 'improve', 'recommendation'];
+const VOTE_HEADERS = ['Timestamp', 'Employee ID', 'Name', ...Array.from({ length: VOTES_PER_EMPLOYEE }, (_, i) => 'Choice ' + (i + 1))];
+
+/** Run once from the editor after pasting this code: creates all tabs. */
+function setup() {
+  tab('Employees', ['Employee ID', 'Name']);
+  votesTab();
+  tab('Panel Feedback', FEEDBACK_COLUMNS.map(([h]) => h));
+}
 
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (_) { return json({ ok: false, error: 'Bad request' }); }
-  if (!PIN) return json({ ok: false, error: 'Server not configured: PIN script property missing' });
-  if (String(d.pin || '').trim() !== PIN) return json({ ok: false, error: 'Incorrect event PIN' });
-  const missing = REQUIRED.filter(k => !String(d[k] || '').trim());
-  if (missing.length) return json({ ok: false, error: 'Missing: ' + missing.join(', ') });
-
-  const row = COLUMNS.map(([, k]) => k ? clean(d[k]) : new Date());
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(20000);
   try {
-    const sh = sheet();
-    const values = sh.getDataRange().getValues();
-    const key = r => String(r[1]).trim().toLowerCase() + '|' + String(r[2]);
-    const i = values.findIndex((r, j) => j > 0 && key(r) === key(row));
-    if (i > 0) sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
-    else sh.appendRow(row);
-    return json({ ok: true, updated: i > 0 });
+    return json(d.type === 'vote' ? vote(d) : feedback(d));
   } finally {
     lock.releaseLock();
   }
 }
 
 function doGet() {
-  return json({ ok: true, service: 'UDYAM panel feedback' });
+  return json({ ok: true, service: 'UDYAM', votingOpen: props().getProperty('VOTING_CLOSED') !== 'true' });
 }
 
-function sheet() {
+// ---------- Day 1 voting ----------
+function vote(d) {
+  if (props().getProperty('VOTING_CLOSED') === 'true') return { ok: false, error: 'Voting is closed.' };
+  const id = String(d.employeeId || '').trim().toUpperCase();
+  if (!/^[A-Z0-9\-\/]{2,20}$/.test(id)) return { ok: false, error: 'Please enter a valid employee ID.' };
+
+  const choices = (Array.isArray(d.choices) ? d.choices : []).map(c => String(c).trim().slice(0, 200)).filter(Boolean);
+  if (choices.length !== VOTES_PER_EMPLOYEE || new Set(choices).size !== VOTES_PER_EMPLOYEE)
+    return { ok: false, error: `Please select exactly ${VOTES_PER_EMPLOYEE} different projects.` };
+
+  // Allowlist: if the Employees tab has IDs, only those may vote
+  const emp = tab('Employees', ['Employee ID', 'Name']).getDataRange().getValues().slice(1)
+    .filter(r => String(r[0]).trim());
+  let name = '';
+  if (emp.length) {
+    const hit = emp.find(r => String(r[0]).trim().toUpperCase() === id);
+    if (!hit) return { ok: false, error: 'This employee ID is not on the voter list. Please contact the organisers.' };
+    name = String(hit[1] || '');
+  }
+
+  const sh = votesTab();
+  const already = sh.getRange(1, 2, sh.getLastRow(), 1).getValues().some(([v]) => String(v).toUpperCase() === id);
+  if (already) return { ok: false, error: 'This employee ID has already voted.' };
+
+  sh.appendRow([new Date(), "'" + id, name, ...choices.map(clean)]);
+  return { ok: true, name };
+}
+
+function votesTab() {
+  const sh = tab('Votes', VOTE_HEADERS);
+  const ss = sh.getParent();
+  if (!ss.getSheetByName('Results')) {
+    const r = ss.insertSheet('Results');
+    r.getRange('A1').setValue('Live vote count – top 5 advance to Pitch Day').setFontWeight('bold');
+    const last = String.fromCharCode(67 + VOTES_PER_EMPLOYEE); // D.. → H for 5 choices
+    r.getRange('A3').setFormula(
+      `=IFERROR(QUERY(FLATTEN(Votes!D2:${last}), "select Col1, count(Col1) where Col1 is not null ` +
+      `group by Col1 order by count(Col1) desc label Col1 'Project', count(Col1) 'Votes'", 0), "No votes yet")`);
+    r.getRange('D3').setValue('Total voters');
+    r.getRange('E3').setFormula('=COUNTA(Votes!B2:B)');
+  }
+  return sh;
+}
+
+// ---------- Day 2 panel feedback ----------
+function feedback(d) {
+  const pin = (props().getProperty('PIN') || '').trim();
+  if (!pin) return { ok: false, error: 'Server not configured: PIN script property missing' };
+  if (String(d.pin || '').trim() !== pin) return { ok: false, error: 'Incorrect event PIN' };
+  const missing = FEEDBACK_REQUIRED.filter(k => !String(d[k] || '').trim());
+  if (missing.length) return { ok: false, error: 'Missing: ' + missing.join(', ') };
+
+  const row = FEEDBACK_COLUMNS.map(([, k]) => k ? clean(d[k]) : new Date());
+  const sh = tab('Panel Feedback', FEEDBACK_COLUMNS.map(([h]) => h));
+  const key = r => String(r[1]).trim().toLowerCase() + '|' + String(r[2]);
+  const i = sh.getDataRange().getValues().findIndex((r, j) => j > 0 && key(r) === key(row));
+  if (i > 0) sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
+  else sh.appendRow(row);
+  return { ok: true, updated: i > 0 };
+}
+
+// ---------- helpers ----------
+function tab(name, headers) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName('Responses') || ss.insertSheet('Responses');
+  const sh = ss.getSheetByName(name) || ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
-    sh.appendRow(COLUMNS.map(([h]) => h));
+    sh.appendRow(headers);
     sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, COLUMNS.length).setFontWeight('bold');
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
   }
   return sh;
 }

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDYAM – Vote for Your Top 5</title>
+<script src="../projects.js"></script>
+<style>
+  :root { --navy: #1f3864; --tint: #dce6f1; --line: #d5dce6; --err: #b00020; --ok: #1b6e3a; --pick: #f0a500; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #f4f6f9; color: #1a1a1a; padding-bottom: 96px; }
+  header { background: var(--navy); color: #fff; text-align: center; padding: 22px 16px 18px; }
+  header h1 { margin: 0; letter-spacing: 3px; }
+  header p { margin: 4px 0 0; opacity: .9; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 14px 0; }
+  label.q { display: block; font-weight: 600; margin-bottom: 6px; }
+  input[type=text] { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; text-transform: uppercase; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .92rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--tint); }
+  .card { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; cursor: pointer; }
+  .card.on { border-color: var(--pick); background: #fffaf0; }
+  .card.off { opacity: .5; cursor: not-allowed; }
+  .card input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--navy); }
+  .card h3 { margin: 0; font-size: 1.05rem; color: var(--navy); }
+  .card p { margin: 2px 0 0; font-size: .9rem; color: #444; }
+  .course { display: inline-block; background: var(--tint); color: var(--navy); font-size: .75rem; font-weight: 700; padding: 0 8px; border-radius: 999px; margin-right: 6px; }
+  .card a { font-size: .85rem; color: var(--navy); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px; }
+  .bar .in { max-width: 760px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
+  .count { font-weight: 700; white-space: nowrap; }
+  button { flex: 1; background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 13px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #msg { padding: 12px; border-radius: 8px; display: none; margin: 14px 0; }
+  #msg.err { display: block; background: #fdecee; color: var(--err); }
+  #msg.ok { display: block; background: #e7f5ec; color: var(--ok); font-size: 1.1rem; text-align: center; padding: 28px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UDYAM</h1>
+  <p>Exhibition Voting – choose your top 5 projects</p>
+</header>
+<main>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <form id="f" novalidate>
+    <section>
+      <label class="q" for="emp">Employee ID</label>
+      <input type="text" id="emp" autocomplete="off" required>
+      <p style="margin:8px 0 0;font-size:.9rem;color:#555">Each employee can vote once. Votes cannot be changed after submitting.</p>
+    </section>
+
+    <section>
+      <details>
+        <summary>How to judge – voting rubric</summary>
+        <table>
+          <thead><tr><th>Parameter</th><th>Weight</th><th>What to look for</th></tr></thead>
+          <tbody id="rubric"></tbody>
+        </table>
+      </details>
+    </section>
+
+    <div id="list"></div>
+  </form>
+</main>
+
+<div class="bar" id="bar">
+  <div class="in">
+    <span class="count" id="count"></span>
+    <button type="submit" form="f" id="submit" disabled>Submit Vote</button>
+  </div>
+</div>
+
+<script>
+const NEEDED = 5;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+$('rubric').innerHTML = [
+  ['Innovation & Originality', 30, 'Uniqueness of the idea, novelty of approach'],
+  ['Technical Feasibility', 25, 'Soundness of tech stack, working prototype/PoC'],
+  ['Market Potential & Impact', 25, 'Real-world need, scalability, target users'],
+  ['Business/Execution Plan', 10, 'Clarity of roadmap, resource plan, revenue model'],
+  ['Pitch & Team Presentation', 10, 'Communication, clarity, handling of Q&A'],
+].map(([p, w, d]) => `<tr><td>${p}</td><td>${w}</td><td>${d}</td></tr>`).join('');
+
+$('list').innerHTML = PROJECTS.map(p => `
+  <label class="card">
+    <input type="checkbox" name="choice" value="${esc(p.title)}">
+    <div>
+      <h3>${esc(p.title)}</h3>
+      <p>${p.course ? `<span class="course">${esc(p.course)}</span>` : ''}${esc(p.solution || '')}</p>
+      <a href="../#${encodeURIComponent(p.id)}" target="_blank" rel="noopener">View details &amp; demo ↗</a>
+    </div>
+  </label>`).join('');
+
+const boxes = [...document.querySelectorAll('[name=choice]')];
+function update() {
+  const n = boxes.filter(b => b.checked).length;
+  boxes.forEach(b => { b.disabled = !b.checked && n >= NEEDED; b.closest('.card').className = 'card' + (b.checked ? ' on' : b.disabled ? ' off' : ''); });
+  $('count').textContent = `${n} / ${NEEDED} selected`;
+  $('submit').disabled = n !== NEEDED;
+}
+boxes.forEach(b => b.addEventListener('change', update));
+update();
+
+function show(kind, html) { $('msg').className = kind; $('msg').innerHTML = html; $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+// One vote per employee ID is enforced by the server, so a shared device at the venue can be reused
+function done(text) { $('f').hidden = true; $('bar').hidden = true; show('ok', text + '<br><br><a href="" style="font-size:.9rem;color:inherit">Next voter on this device</a>'); }
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const employeeId = $('emp').value.trim().toUpperCase();
+  const choices = boxes.filter(b => b.checked).map(b => b.value);
+  if (!employeeId) { $('emp').focus(); return show('err', 'Please enter your employee ID.'); }
+  if (choices.length !== NEEDED) return show('err', `Please select exactly ${NEEDED} projects.`);
+  if (!confirm(`Submit your vote for:\n\n• ${choices.join('\n• ')}\n\nVotes cannot be changed afterwards.`)) return;
+
+  $('submit').disabled = true; $('submit').textContent = 'Submitting…';
+  let out;
+  try {
+    const res = await fetch(EVENT.endpoint, { method: 'POST', body: JSON.stringify({ type: 'vote', employeeId, choices }) });
+    out = await res.json();
+  } catch (_) {
+    $('submit').textContent = 'Submit Vote'; update();
+    return show('err', 'Could not reach the server. Your selection is still here – check your connection and try again.');
+  }
+  if (!out.ok) { $('submit').textContent = 'Submit Vote'; update(); return show('err', esc(out.error || 'Vote failed. Please try again.')); }
+  done(`<b>Thank you${out.name ? ', ' + esc(out.name) : ''}!</b><br>Your vote has been recorded.`);
+});
+</script>
+</body>
+</html>

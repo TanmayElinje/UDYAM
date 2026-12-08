@@ -6,9 +6,9 @@
 <title>UDYAM – Panel Evaluation & Industry Engagement</title>
 <script src="../projects.js"></script>
 <script>
-  // Web app URL of apps-script/Code.gs (see README). Finalists come from ../projects.js (finalist: true).
+  // Endpoint and finalists both come from ../projects.js
   const CONFIG = {
-    endpoint: 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE',
+    endpoint: EVENT.endpoint,
     projects: PROJECTS.filter(p => p.finalist).map(p => p.title),
   };
 </script>
@@ -130,6 +130,7 @@ $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const f = $('f');
   const data = {
+    type: 'feedback',
     panelist: f.panelist.value.trim(), project: f.project.value, pin: f.pin.value.trim(),
     impressed: f.impressed.value.trim(), improve: f.improve.value.trim(), direction: f.direction.value.trim(),
     engagement: [...f.querySelectorAll('[name=engagement]:checked')].map(x => x.value),
