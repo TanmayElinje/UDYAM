@@ -52,6 +52,7 @@ Teams, event text, the voting window and the panel PIN are all **edited on the a
 - **Overview:**
   - voting window state and countdown; opening and closing times; **Open now**, **+15 min**, **+30 min**, **+1 hour**, **Close now**;
   - counts of voters, teams, finalists and panel responses.
+  - the **panel feedback PIN**, with whether the form is open, a **Copy** button and **Change**, which jumps to Settings.
 - **Results** (only visible here): each team's 1st, 2nd, 3rd, 4th and 5th-place vote counts.
   - Ordered by most 1st-place votes, then 2nd-place, and so on. Ties are flagged, and a dashed line marks the top-5 cut-off.
   - Download as CSV.

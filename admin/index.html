@@ -105,6 +105,11 @@
     .fb { padding: 12px 14px; }
     .savebar { bottom: 10px; }
   }
+  .pinbox { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pinbox .lbl { font-weight: 800; }
+  .pinbox .val { font-size: 1.6rem; font-weight: 900; letter-spacing: .25em; font-variant-numeric: tabular-nums; padding: 4px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); }
+  .pinbox .val.none { font-size: 1rem; letter-spacing: normal; font-weight: 700; color: var(--muted); }
+  .pinbox .sp { flex: 1; }
   .savebar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 18px;
     border-radius: 16px; background: rgba(20, 24, 44, .92); backdrop-filter: blur(14px); border: 1px solid var(--line-2); box-shadow: var(--shadow); width: min(560px, calc(100% - 24px)); }
   .savebar span { flex: 1; font-weight: 700; }
@@ -176,6 +181,15 @@
     </div>
 
     <div class="grid4" id="stats"></div>
+
+    <div class="panel pinbox">
+      <span class="lbl">Panel feedback PIN</span>
+      <span class="val" id="pinVal"></span>
+      <span class="pill" id="pinState"></span>
+      <span class="sp"></span>
+      <button class="ghost sm" id="pinCopy">Copy</button>
+      <button class="ghost sm" id="pinEdit">Change</button>
+    </div>
 
     <div class="panel">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -351,7 +365,7 @@ function renderAll(full = true) {
   $('cTeams').textContent = data.config.projects.length;
   $('cVotes').textContent = data.votes.length;
   $('cFb').textContent = data.feedback.length;
-  renderStats(); renderResults(); renderVotes(); renderFeedback(); tickVoting();
+  renderStats(); renderPin(); renderResults(); renderVotes(); renderFeedback(); tickVoting();
   if (full) { renderVoting(); renderTeams(); renderSettings(); }
 }
 
@@ -398,6 +412,17 @@ document.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click
   await save({ open: 'Voting opened', close: 'Voting closed' }[q] || `Extended – closes ${fmtWhen(v.closesAt)}`);
   b.disabled = false;
 }));
+
+function renderPin() {
+  const pin = data.config.feedbackPin || '';
+  $('pinVal').textContent = pin || 'Not set';
+  $('pinVal').classList.toggle('none', !pin);
+  $('pinState').className = 'pill ' + (pin ? 'open' : 'closed');
+  $('pinState').textContent = pin ? 'Form open' : 'Form closed';
+  $('pinCopy').hidden = !pin;
+}
+$('pinCopy').onclick = () => navigator.clipboard.writeText(data.config.feedbackPin || '').then(() => toast('ok', 'PIN copied'), () => toast('err', 'Copy failed'));
+$('pinEdit').onclick = () => { document.querySelector('[data-tab=settings]').click(); $('sPin').focus(); };
 
 function renderStats() {
   const finalists = data.config.projects.filter(p => p.finalist).length;
