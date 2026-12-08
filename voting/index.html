@@ -45,7 +45,9 @@
   .pick.on .rank { border: 0; color: #0b0f1d; background: var(--grad); animation: pop .3s; }
   @keyframes pop { 50% { transform: scale(1.18); } }
   .pick h3 { margin: 0; font-size: 1.02rem; }
-  .pick p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; }
+  .pick p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #emp { letter-spacing: .3em; font-variant-numeric: tabular-nums; font-size: 1.15rem; }
+  #emp:placeholder-shown { letter-spacing: normal; font-size: 1rem; }
   .pick .info { flex: 1; min-width: 0; }
   .row { position: relative; }
   .row .pick { padding-right: 110px; }
@@ -61,7 +63,7 @@
   .dots i { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: .75rem; font-weight: 900;
     border: 1px solid var(--line-2); color: var(--muted); transition: .2s; }
   .dots i.on { border-color: transparent; color: #0b0f1d; background: var(--grad); }
-  .dock .btn { flex: 1; }
+  .dock .btn { flex: 1; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
   @media (max-width: 420px) { .dots i { width: 22px; height: 22px; } }
 
   /* success */
@@ -79,6 +81,20 @@
   .gate .big { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 900; font-variant-numeric: tabular-nums; margin: 10px 0; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .gate h2 { justify-content: center; font-size: 1.4rem; margin: 0; }
   .gate p { color: var(--muted); margin: 6px 0 0; }
+  /* phones: full-width team cards, two-line names in the ranking, bigger tap targets */
+  @media (max-width: 560px) {
+    .row .pick { padding: 14px 14px 50px; align-items: flex-start; gap: 12px; }
+    .row .details { top: auto; bottom: 12px; left: 68px; right: auto; transform: none; padding: 7px 12px; }
+    .pick .rank { width: 40px; height: 40px; }
+    .slot { padding: 8px 10px; gap: 10px; }
+    .slot .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; font-size: .92rem; }
+    .slot .acts { gap: 4px; }
+    .icon { width: 40px; height: 40px; }
+    .icon[data-act=down] { display: none; } /* "move down" = the next item's "move up" */
+    .dock .in { gap: 10px; }
+    .dots { gap: 4px; }
+  }
+  @media (max-width: 360px) { .dots i { width: 20px; height: 20px; font-size: .68rem; border-radius: 6px; } .dots { gap: 3px; } }
   canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
 </style>
 </head>
@@ -90,7 +106,7 @@
 
 <header class="hero">
   <span class="eyebrow">Day 1 · Exhibition voting</span>
-  <h1>Rank your <span class="g">top 5</span></h1>
+  <h1>Rank your <span class="g" style="white-space:nowrap">top 5</span></h1>
   <p class="lead">Enter your employee ID, then tap the participating teams in order of preference – your first tap is your #1. The top 5 teams pitch on Day 2.</p>
   <div class="timer" id="timer" hidden></div>
 </header>
@@ -101,7 +117,7 @@
   <form id="f" novalidate hidden>
     <section class="panel">
       <label class="q req" for="emp">Employee ID</label>
-      <input type="text" id="emp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6-digit employee ID" required style="letter-spacing:.3em;font-variant-numeric:tabular-nums">
+      <input type="text" id="emp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6-digit employee ID" required>
       <p class="hint">One vote per employee ID. Your ranking can't be changed after you submit.</p>
     </section>
 

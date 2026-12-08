@@ -22,8 +22,9 @@
   .ghost:hover { background: var(--surface-2); }
   .ghost.danger { color: #ffb4b4; border-color: rgba(255,107,107,.45); }
   .ghost.sm { padding: 6px 10px; font-size: .85rem; border-radius: 10px; }
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 6px; }
-  .tabs button { font: inherit; font-weight: 700; color: var(--muted); background: transparent; border: 1px solid transparent; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; margin: 16px -16px 6px; padding: 0 16px 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; white-space: nowrap; font: inherit; font-weight: 700; color: var(--muted); background: transparent; border: 1px solid transparent; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
   .tabs button[aria-selected=true] { color: var(--text); background: var(--surface-2); border-color: var(--line-2); }
   .tabs .count { font-size: .75rem; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); }
 
@@ -53,9 +54,17 @@
   .scroll { overflow-x: auto; }
   .cut { border-top: 2px dashed var(--pink); }
 
-  .team { border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; background: var(--surface); }
-  .team .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .team .head b { flex: 1; min-width: 160px; }
+  .team { border: 1px solid var(--line); border-radius: 16px; margin: 12px 0; background: var(--surface); }
+  .team[open] { border-color: var(--line-2); }
+  .team summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+  .team summary::-webkit-details-marker { display: none; }
+  .team summary::after { content: "›"; margin-left: auto; font-size: 1.4rem; color: var(--muted); transition: transform .2s; }
+  .team[open] summary::after { transform: rotate(90deg); }
+  .team summary b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team .star { color: var(--amber); font-size: .8rem; font-weight: 800; white-space: nowrap; }
+  .team .body { padding: 0 16px 16px; }
+  .team .ctrls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+  .team .ctrls .switch { margin-right: auto; }
   .team .meta { font-size: .78rem; color: var(--muted); }
   .team label.q { margin-top: 12px; font-size: .85rem; }
   .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: .88rem; }
@@ -67,6 +76,35 @@
   .fb dt { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   .fb dd { margin: 0; white-space: pre-wrap; }
 
+  /* ---- phones ---- */
+  @media (max-width: 600px) {
+    .topbar { margin-top: 18px; }
+    .btnrow { display: grid; grid-template-columns: 1fr 1fr; }
+    .btnrow .ghost { justify-content: center; padding: 12px; }
+    .btnrow [data-quick=close] { grid-column: 1 / -1; }
+    .clock { font-size: 2.1rem; }
+    /* tables become stacked cards */
+    .scroll { overflow: visible; }
+    .tbl thead { display: none; }
+    .tbl, .tbl tbody { display: block; }
+    #results tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+    #results tr.top td:first-child { box-shadow: none; }
+    #results tr.cut { border-top: 2px dashed var(--pink); }
+    #results td { border: 0; padding: 0; }
+    #results td:nth-child(2) { flex: 1 1 calc(100% - 46px); min-width: 0; }
+    #results tr.top { background: rgba(139,123,255,.08); border-radius: 12px; }
+    #results tr.top td { background: none; }
+    #results td.n:not(:first-child) { font-size: .82rem; padding: 3px 8px; border-radius: 8px; background: var(--surface-2); }
+    #results td.n:nth-child(3) { margin-left: 38px; }
+    #results td[data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 700; }
+    #votes tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); position: relative; }
+    #votes td { display: flex; gap: 10px; border: 0; padding: 3px 0; }
+    #votes td[data-label]::before { content: attr(data-label); color: var(--muted); font-weight: 700; font-size: .8rem; min-width: 34px; flex: none; }
+    #votes td.when { font-size: .82rem; color: var(--muted); }
+    #votes td.del { position: absolute; top: 10px; right: 0; padding: 0; }
+    .fb { padding: 12px 14px; }
+    .savebar { bottom: 10px; }
+  }
   .savebar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 18px;
     border-radius: 16px; background: rgba(20, 24, 44, .92); backdrop-filter: blur(14px); border: 1px solid var(--line-2); box-shadow: var(--shadow); width: min(560px, calc(100% - 24px)); }
   .savebar span { flex: 1; font-weight: 700; }
@@ -367,7 +405,7 @@ function renderResults() {
     r.map((x, i) => `<tr class="${i < 5 ? 'top' : ''}${i === 5 ? ' cut' : ''}">
       <td class="n"><span class="pos">${data.votes.length ? x.position : '–'}</span></td>
       <td><b>${esc(x.title)}</b>${x.course ? ` <span class="tag" data-course="${esc(x.course)}">${esc(x.course)}</span>` : ''}${x.tied ? '<span class="tie">TIE</span>' : ''}</td>
-      ${x.counts.map(c => `<td class="n">${c}</td>`).join('')}<td class="n">${x.total}</td></tr>`).join('') + '</tbody>';
+      ${x.counts.map((c, k) => `<td class="n" data-label="${ORD[k]}">${c}</td>`).join('')}<td class="n" data-label="Total">${x.total}</td></tr>`).join('') + '</tbody>';
 }
 $('csv').onclick = () => download('udyam-results.csv', [['Position', 'Team', 'Course', ...ORD, 'Times ranked'],
   ...data.results.map(x => [x.position, x.title, x.course, ...x.counts, x.total])]);
@@ -388,9 +426,10 @@ const TEAM_FIELDS = [['title', 'Title', 'text'], ['course', 'Course', 'text', 'A
 function renderTeams() {
   const votesFor = id => data.votes.filter(v => v.ranks.includes(id)).length;
   $('teams').innerHTML = draft.projects.length ? draft.projects.map((p, i) => `
-    <div class="team">
-      <div class="head">
-        <b>${i + 1}. ${esc(p.title || 'New team')}</b>
+    <details class="team" data-i="${i}" ${openTeams.has(p) ? 'open' : ''}>
+      <summary><b>${i + 1}. ${esc(p.title || 'New team')}</b>${p.course ? `<span class="tag" data-course="${esc(p.course)}">${esc(p.course)}</span>` : ''}${p.finalist ? '<span class="star">★ Finalist</span>' : ''}</summary>
+      <div class="body">
+      <div class="ctrls">
         <label class="switch"><input type="checkbox" data-i="${i}" data-k="finalist" ${p.finalist ? 'checked' : ''}> Finalist</label>
         <button class="ghost sm" data-move="-1" data-i="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button>
         <button class="ghost sm" data-move="1" data-i="${i}" ${i < draft.projects.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>
@@ -402,8 +441,15 @@ function renderTeams() {
         const attrs = `data-i="${i}" data-k="${k}" placeholder="${esc(ph || '')}"`;
         return `<div${t === 'area' ? '' : ''}><label class="q">${l}</label>${t === 'area' ? `<textarea ${attrs} style="min-height:70px">${esc(val)}</textarea>` : `<input type="text" ${attrs} value="${esc(val)}">`}</div>`;
       }).join('')}</div>
-    </div>`).join('') : '<div class="panel empty">No teams yet – add the exhibition teams here.</div>';
+      </div>
+    </details>`).join('') : '<div class="panel empty">No teams yet – add the exhibition teams here.</div>';
 }
+// remember which team cards are expanded across re-renders
+const openTeams = new WeakSet();
+$('teams').addEventListener('toggle', e => {
+  const p = draft.projects[e.target.dataset.i]; if (!p) return;
+  e.target.open ? openTeams.add(p) : openTeams.delete(p);
+}, true);
 $('teams').addEventListener('input', e => {
   const el = e.target, p = draft.projects[el.dataset.i]; if (!p || !el.dataset.k) return;
   p[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
@@ -412,7 +458,9 @@ $('teams').addEventListener('input', e => {
     p.id = slug(el.value, taken);
     el.closest('.team').querySelector('.meta code').textContent = '#' + p.id;
   }
+  if (el.dataset.k === 'title') el.closest('.team').querySelector('summary b').textContent = `${+el.dataset.i + 1}. ${el.value || 'New team'}`;
   setDirty(true);
+  if (el.dataset.k === 'finalist') renderTeams(); // refresh the ★ badge (checkbox, so no typing focus is lost)
 });
 $('teams').addEventListener('click', e => {
   const mv = e.target.closest('[data-move]'), del = e.target.closest('[data-del]');
@@ -428,7 +476,8 @@ $('teams').addEventListener('click', e => {
 });
 $('addTeam').onclick = () => {
   const taken = new Set(draft.projects.map(p => p.id));
-  draft.projects.push({ _new: true, id: slug('team', taken), title: '', course: '', members: [], problem: '', solution: '', tech: [], video: '', code: '', finalist: false });
+  const team = { _new: true, id: slug('team', taken), title: '', course: '', members: [], problem: '', solution: '', tech: [], video: '', code: '', finalist: false };
+  draft.projects.push(team); openTeams.add(team);
   setDirty(true); renderTeams();
   $('teams').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
   $('teams').lastElementChild.querySelector('[data-k=title]').focus();
@@ -440,9 +489,9 @@ function renderVotes() {
   const list = data.votes.filter(v => !q || v.id.includes(q)).slice().reverse();
   $('vInfo').textContent = `${list.length} of ${data.votes.length} ballots`;
   $('votes').innerHTML = list.length ? `<thead><tr><th>Time</th><th>Employee ID</th>${ORD.map(o => `<th>${o}</th>`).join('')}<th></th></tr></thead><tbody>` +
-    list.map(v => `<tr><td style="white-space:nowrap">${esc(new Date(v.time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td>
-      <td><code>${esc(v.id)}</code></td>${v.ranks.map(id => `<td>${esc(titleOf(id))}</td>`).join('')}
-      <td><button class="ghost sm danger" data-delvote="${esc(v.id)}">Delete</button></td></tr>`).join('') + '</tbody>'
+    list.map(v => `<tr><td class="when" style="white-space:nowrap">${esc(new Date(v.time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td>
+      <td data-label="ID"><code>${esc(v.id)}</code></td>${v.ranks.map((id, k) => `<td data-label="${ORD[k]}">${esc(titleOf(id))}</td>`).join('')}
+      <td class="del"><button class="ghost sm danger" data-delvote="${esc(v.id)}">Delete</button></td></tr>`).join('') + '</tbody>'
     : '<tr><td class="empty">No ballots yet.</td></tr>';
 }
 $('vq').addEventListener('input', () => { $('vq').value = $('vq').value.replace(/\D/g, '').slice(0, 6); renderVotes(); });
