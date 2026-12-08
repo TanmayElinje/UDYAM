@@ -48,7 +48,7 @@ Paste all eligible employee IDs into the **Employees** tab, with IDs in column A
 **Day 1 – Exhibition (12 PM – 4 PM)**
 - Share the `…/voting/` link, or a QR code for it, at the venue.
 - At 4 PM, add the script property `VOTING_CLOSED` = `true`. Any vote sent after that is rejected.
-- The **Results** tab ranks projects by **points**: each employee's 1st choice gets 5 points, 2nd gets 4, and so on down to 1 point for 5th. Ties are broken by the number of 1st-place votes. It also shows the total number of voters. The top 5 go to Pitch Day.
+- The **Results** tab shows, for each project, how many employees ranked it 1st, 2nd, 3rd, 4th and 5th. Projects are ordered by the most 1st-place votes; a tie on that is decided by 2nd-place votes, then 3rd, and so on. It also shows the total number of voters. The top 5 go to Pitch Day.
 - The QR sheet also prints a large **"Vote for your top 5"** poster that links to the voting page. Put it up at the venue.
 
 **After Day 1 voting**

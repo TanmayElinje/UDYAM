@@ -5,7 +5,7 @@
  * Tabs (created by setup()):
  *   Employees      – allowed employee IDs (col A) and names (col B). Empty = any ID accepted.
  *   Votes          – one row per employee: Rank 1 … Rank 5; each ID can vote once.
- *   Results        – live ranking: points (1st = 5 … 5th = 1), ties broken by number of 1st-place votes.
+ *   Results        – live ranking: count of 1st, 2nd … 5th-place votes per project, ordered by most 1sts, then 2nds, etc.
  *   Panel Feedback – one row per panelist per project; re-submitting updates the row.
  *
  * Script properties (Project Settings -> Script properties), kept out of code because the repo is public:
@@ -90,17 +90,19 @@ function votesTab() {
   if (!ss.getSheetByName('Results')) {
     const r = ss.insertSheet('Results');
     const n = VOTES_PER_EMPLOYEE;
-    const col = i => String.fromCharCode(68 + i); // rank columns start at D
-    // points: rank 1 = n points … rank n = 1 point
-    const points = Array.from({ length: n }, (_, i) => `${n - i}*COUNTIF(Votes!${col(i)}2:${col(i)},x)`).join('+');
-    r.getRange('A1').setValue(`Live ranking – points: 1st = ${n} … ${ORD(n)} = 1; ties broken by 1st-place votes. Top 5 advance to Pitch Day.`).setFontWeight('bold');
-    r.getRange('A3:D3').setValues([['Position', 'Project', 'Points', '1st-place votes']]).setFontWeight('bold');
+    const col = i => String.fromCharCode(68 + i); // rank columns start at D in Votes
+    const ranks = Array.from({ length: n }, (_, i) => i);
+    // per project: how many voters put it 1st, 2nd … nth; order by most 1sts, then most 2nds, and so on
+    const counts = ranks.map(i => `MAP(p, LAMBDA(x, COUNTIF(Votes!${col(i)}2:${col(i)}, x)))`).join(', ');
+    const sortBy = ranks.map(i => `${i + 2}, FALSE`).join(', ');
+    r.getRange('A1').setValue('Live ranking – ordered by number of 1st-place votes, then 2nd-place, and so on. Top 5 advance to Pitch Day.').setFontWeight('bold');
+    r.getRange(3, 1, 1, n + 3).setValues([['Position', 'Project', ...ranks.map(i => ORD(i + 1)), 'Times ranked']]).setFontWeight('bold');
     r.getRange('B4').setFormula(
       `=IFERROR(LET(all, FLATTEN(Votes!D2:${col(n - 1)}), p, UNIQUE(FILTER(all, all<>"")), ` +
-      `SORT(HSTACK(p, MAP(p, LAMBDA(x, ${points})), MAP(p, LAMBDA(x, COUNTIF(Votes!D2:D, x)))), 2, FALSE, 3, FALSE)), "No votes yet")`);
+      `SORT(HSTACK(p, ${counts}, MAP(p, LAMBDA(x, COUNTIF(Votes!D2:${col(n - 1)}, x)))), ${sortBy})), "No votes yet")`);
     r.getRange('A4').setFormula('=IF(B4="No votes yet", "", SEQUENCE(COUNTA(B4:B)))');
-    r.getRange('F3').setValue('Total voters').setFontWeight('bold');
-    r.getRange('G3').setFormula('=COUNTA(Votes!B2:B)');
+    r.getRange(3, n + 5).setValue('Total voters').setFontWeight('bold');
+    r.getRange(3, n + 6).setFormula('=COUNTA(Votes!B2:B)');
   }
   return sh;
 }
