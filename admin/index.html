@@ -110,6 +110,9 @@
   .pinbox .val { font-size: 1.6rem; font-weight: 900; letter-spacing: .25em; font-variant-numeric: tabular-nums; padding: 4px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); }
   .pinbox .val.none { font-size: 1rem; letter-spacing: normal; font-weight: 700; color: var(--muted); }
   .pinbox .sp { flex: 1; }
+  .fbrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .fbrow b { flex: 1; min-width: 160px; }
+  .fbrow .hint { margin: 0; }
   .savebar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 18px;
     border-radius: 16px; background: rgba(20, 24, 44, .92); backdrop-filter: blur(14px); border: 1px solid var(--line-2); box-shadow: var(--shadow); width: min(560px, calc(100% - 24px)); }
   .savebar span { flex: 1; font-weight: 700; }
@@ -224,6 +227,14 @@
 
   <!-- feedback -->
   <section data-pane="feedback" hidden>
+    <div class="panel">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1">Download feedback by team</h2>
+        <button class="ghost sm" id="fbCsv">⬇ All feedback (CSV)</button>
+      </div>
+      <p class="hint">Each team's report opens in any browser – print it or save as PDF to share with the team.</p>
+      <div id="fbTeams"></div>
+    </div>
     <div class="panel">
       <label class="q" for="fq">Project</label>
       <select id="fq"></select>
@@ -353,10 +364,13 @@ const slug = (t, taken) => {
   let id = s, n = 2; while (taken.has(id)) id = `${s}-${n++}`;
   return id;
 };
+function saveFile(name, text, type) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 function download(name, rows) {
   const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })), download: name });
-  a.click(); URL.revokeObjectURL(a.href);
+  saveFile(name, '\ufeff' + csv, 'text/csv'); // BOM so Excel reads UTF-8
 }
 
 // ---------- render ----------
@@ -365,7 +379,7 @@ function renderAll(full = true) {
   $('cTeams').textContent = data.config.projects.length;
   $('cVotes').textContent = data.votes.length;
   $('cFb').textContent = data.feedback.length;
-  renderStats(); renderPin(); renderResults(); renderVotes(); renderFeedback(); tickVoting();
+  renderStats(); renderPin(); renderResults(); renderVotes(); renderFeedback(); renderFbTeams(); tickVoting();
   if (full) { renderVoting(); renderTeams(); renderSettings(); }
 }
 
@@ -551,6 +565,79 @@ function renderFeedback() {
     : '<p class="empty">No panel feedback yet.</p>';
 }
 $('fq').addEventListener('change', renderFeedback);
+
+const FB_FIELDS = [
+  ['What impressed you most about this project?', f => f.impressed],
+  ['What should the students improve or develop further?', f => f.improve],
+  ['Specific recommendation, opportunity or direction', f => f.direction],
+  ['Interested in engaging with the project/team', f => [f.engagement, f.engagementOther].filter(Boolean).join(', ')],
+  ['Level of interest', f => f.interest],
+  ['Preferred contact / next step', f => f.contact],
+  ['Overall recommendation', f => f.recommendation],
+  ['Other comments / feedback', f => f.comments],
+];
+function renderFbTeams() {
+  const fb = data.feedback;
+  const teams = [...new Set([...data.config.projects.filter(p => p.finalist).map(p => p.title), ...fb.map(f => f.project)])];
+  $('fbTeams').innerHTML = teams.length ? teams.map(t => {
+    const n = fb.filter(f => f.project === t).length;
+    return `<div class="fbrow"><b>${esc(t)}</b><span class="hint">${n} response${n === 1 ? '' : 's'}</span>
+      <button class="ghost sm" data-fbdl="${esc(t)}" ${n ? '' : 'disabled'}>⬇ Download report</button></div>`;
+  }).join('') : '<p class="empty">No finalist teams yet – mark finalists under Teams.</p>';
+}
+$('fbTeams').addEventListener('click', e => { const b = e.target.closest('[data-fbdl]'); if (b) teamReport(b.dataset.fbdl); });
+$('fbCsv').onclick = () => {
+  if (!data.feedback.length) return toast('err', 'No panel feedback yet');
+  download('udyam-panel-feedback.csv', [['Time', 'Project', 'Panelist', ...FB_FIELDS.map(([l]) => l)],
+    ...data.feedback.map(f => [f.time, f.project, f.panelist, ...FB_FIELDS.map(([, g]) => g(f))])]);
+};
+
+/** A self-contained, print-ready HTML report of one team's panel feedback. */
+function teamReport(team) {
+  const list = data.feedback.filter(f => f.project === team);
+  const ev = data.config.event;
+  const tally = vals => { const m = new Map(); vals.filter(Boolean).forEach(v => m.set(v, (m.get(v) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]); };
+  const chips = pairs => pairs.length ? pairs.map(([v, n]) => `<span class="chip">${esc(v)} <b>×${n}</b></span>`).join('') : '<span class="none">—</span>';
+  const engagement = tally(list.flatMap(f => String(f.engagement || '').split(', ')));
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(ev.title || 'UDYAM')} – Panel feedback – ${esc(team)}</title>
+<style>
+  @page { size: A4; margin: 16mm; }
+  body { font: 15px/1.55 "Segoe UI", system-ui, Arial, sans-serif; color: #1a1d2b; max-width: 780px; margin: 0 auto; padding: 28px 20px; }
+  header { border-bottom: 3px solid #ff7a9c; padding-bottom: 14px; margin-bottom: 22px; }
+  .ev { font-weight: 900; letter-spacing: .3em; color: #6b5cf0; font-size: 13px; }
+  h1 { margin: 6px 0 2px; font-size: 26px; } h2 { margin: 0; font-size: 20px; color: #3a3f58; font-weight: 700; }
+  .meta { color: #6a7088; margin: 6px 0 0; font-size: 13px; }
+  .summary { display: grid; gap: 10px; background: #f6f5ff; border: 1px solid #e4e0ff; border-radius: 12px; padding: 14px 16px; margin-bottom: 24px; }
+  .summary h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #6a7088; }
+  .chip { display: inline-block; margin: 2px 6px 2px 0; padding: 3px 10px; border-radius: 99px; background: #fff; border: 1px solid #dcd7ff; font-size: 13px; }
+  .none { color: #9aa0b5; }
+  article { border: 1px solid #e3e5ee; border-radius: 12px; padding: 14px 18px; margin: 0 0 16px; break-inside: avoid; }
+  article h3 { margin: 0 0 8px; font-size: 16px; }
+  dt { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6a7088; margin-top: 10px; }
+  dd { margin: 2px 0 0; white-space: pre-wrap; }
+  footer { margin-top: 26px; text-align: center; font-style: italic; color: #6a7088; font-size: 13px; }
+  .printbtn { position: fixed; top: 14px; right: 14px; padding: 8px 14px; border-radius: 10px; border: 1px solid #c9c3ff; background: #fff; cursor: pointer; font: inherit; font-weight: 700; }
+  @media print { .printbtn { display: none; } body { padding: 0; } }
+</style></head><body>
+<button class="printbtn" onclick="print()">Print / Save as PDF</button>
+<header>
+  <div class="ev">${esc(ev.title || 'UDYAM')}</div>
+  <h1>Panel Evaluation &amp; Industry Engagement</h1>
+  <h2>${esc(team)}</h2>
+  <p class="meta">${list.length} panel response${list.length === 1 ? '' : 's'}${ev.edition ? ' · ' + esc(ev.edition) : ''} · generated ${esc(new Date().toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+</header>
+<section class="summary">
+  <div><h3>Overall recommendation</h3>${chips(tally(list.map(f => f.recommendation)))}</div>
+  <div><h3>Level of interest</h3>${chips(tally(list.map(f => f.interest)))}</div>
+  <div><h3>Engagement offered</h3>${chips(engagement)}</div>
+</section>
+${list.map((f, i) => `<article><h3>Panelist ${i + 1}: ${esc(f.panelist)}</h3><dl>${FB_FIELDS.map(([l, g]) => g(f) ? `<dt>${esc(l)}</dt><dd>${esc(g(f))}</dd>` : '').join('')}</dl></article>`).join('')}
+<footer>Thank you to the expert panel for sharing their industry perspective and helping our students take their ideas forward.</footer>
+</body></html>`;
+  saveFile(`UDYAM-panel-feedback-${team.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '')}.html`, html, 'text/html');
+  toast('ok', `Report for "${team}" downloaded`);
+}
 
 // ---------- settings ----------
 function renderSettings() {

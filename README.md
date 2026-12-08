@@ -59,7 +59,10 @@ Teams, event text, the voting window and the panel PIN are all **edited on the a
   - **Make top 5 the Pitch Day finalists**, then **Save**.
 - **Teams:** add, edit, reorder, delete or mark as finalist. Each team is a collapsible card.
 - **Votes:** every ballot with time, ID and ranks. Search by ID, and delete suspicious ballots.
-- **Panel feedback:** all responses, filterable by project.
+- **Panel feedback:**
+  - **Download report** for each team: a print-ready page with a summary of recommendations, interest levels and engagement offers, then every panelist's full response. Open it in a browser, then print or save it as a PDF to give to the team.
+  - **All feedback (CSV)** for the organisers.
+  - All responses below, filterable by project.
 - **Settings:** event title, subtitle, edition line and the panel PIN.
 
 ### Live updates (no reload needed)
@@ -120,7 +123,7 @@ Don't use "New deployment": that creates a new URL, and `config.js` would need c
 
 **Day 2 – Pitch**
 - [ ] Share `/feedback/` and the PIN with panelists only.
-- [ ] Read the responses under **Panel feedback**. The raw data is in the Sheet's **Panel Feedback** tab. Keep printed Annexure B forms as a backup.
+- [ ] Read the responses under **Panel feedback**, then download each team's report and send it to them. The raw data is in the Sheet's **Panel Feedback** tab. Keep printed Annexure B forms as a backup.
 
 ## Notes
 - **Admin security:** the password is checked by the server on every request, and wrong attempts are slowed down. Results and the panel PIN are never sent to public pages.
