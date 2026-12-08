@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d1a">
+<meta name="robots" content="noindex, nofollow">
+<title>UDYAM – Admin</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../config.js"></script>
+<script src="../assets/app.js"></script>
+<style>
+  body { padding-bottom: 100px; }
+  [hidden] { display: none !important; }
+  .login { max-width: 420px; margin: 10vh auto 0; }
+  .login h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .login .btn { margin-top: 18px; }
+  .topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 26px 0 6px; }
+  .topbar h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.02em; }
+  .topbar .sp { flex: 1; }
+  .ghost { background: transparent; color: var(--text); border: 1px solid var(--line-2); border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; transition: .15s; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+  .ghost:hover { background: var(--surface-2); }
+  .ghost.danger { color: #ffb4b4; border-color: rgba(255,107,107,.45); }
+  .ghost.sm { padding: 6px 10px; font-size: .85rem; border-radius: 10px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 6px; }
+  .tabs button { font: inherit; font-weight: 700; color: var(--muted); background: transparent; border: 1px solid transparent; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+  .tabs button[aria-selected=true] { color: var(--text); background: var(--surface-2); border-color: var(--line-2); }
+  .tabs .count { font-size: .75rem; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); }
+
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill.open { color: var(--ok); } .pill.upcoming { color: var(--amber); } .pill.closed { color: var(--err); } .pill.unscheduled { color: var(--muted); }
+  .clock { font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 900; font-variant-numeric: tabular-nums; margin: 8px 0 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 700px) { .grid2, .grid4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+  .grid2 > div { min-width: 0; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .stat { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .stat b { display: block; font-size: 1.8rem; line-height: 1.1; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat span { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+
+  .tbl { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .tbl th, .tbl td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .tbl th { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .tbl td.n, .tbl th.n { text-align: center; font-variant-numeric: tabular-nums; }
+  .tbl tr.top td { background: rgba(139,123,255,.08); }
+  .tbl tr.top td:first-child { box-shadow: inset 3px 0 0 var(--pink); }
+  .pos { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font-weight: 900; border: 1px solid var(--line-2); }
+  tr.top .pos { border: 0; color: #0b0f1d; background: var(--grad); }
+  .tie { font-size: .7rem; font-weight: 800; color: var(--amber); border: 1px solid rgba(255,192,105,.5); border-radius: 99px; padding: 1px 7px; margin-left: 6px; }
+  .scroll { overflow-x: auto; }
+  .cut { border-top: 2px dashed var(--pink); }
+
+  .team { border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; background: var(--surface); }
+  .team .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .team .head b { flex: 1; min-width: 160px; }
+  .team .meta { font-size: .78rem; color: var(--muted); }
+  .team label.q { margin-top: 12px; font-size: .85rem; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: .88rem; }
+  .switch input { width: 18px; height: 18px; accent-color: var(--pink); }
+
+  .fb { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 10px 0; background: var(--surface); }
+  .fb h4 { margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .fb dl { margin: 8px 0 0; display: grid; gap: 6px; }
+  .fb dt { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .fb dd { margin: 0; white-space: pre-wrap; }
+
+  .savebar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 18px;
+    border-radius: 16px; background: rgba(20, 24, 44, .92); backdrop-filter: blur(14px); border: 1px solid var(--line-2); box-shadow: var(--shadow); width: min(560px, calc(100% - 24px)); }
+  .savebar span { flex: 1; font-weight: 700; }
+  .savebar .btn { padding: 10px 18px; }
+  .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 40; padding: 12px 18px; border-radius: 12px; font-weight: 700; box-shadow: var(--shadow); animation: rise .3s both; }
+  .toast.ok { background: #123a2a; border: 1px solid rgba(61,220,151,.5); }
+  .toast.err { background: #3a1620; border: 1px solid rgba(255,107,107,.5); }
+  .empty { color: var(--muted); padding: 10px 0; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="../">UDYAM</a>
+  <div class="links"><a href="../" target="_blank" rel="noopener">View site ↗</a><a href="./" aria-current="page">Admin</a></div>
+</nav>
+
+<!-- ============ login ============ -->
+<main class="wrap" id="loginView">
+  <form class="panel login rise" id="loginForm">
+    <span class="eyebrow">Organisers only</span>
+    <h1 style="margin-top:14px">Admin sign in</h1>
+    <p class="hint" style="margin:0 0 6px">Results, voting times and all event content are managed here.</p>
+    <label class="q" for="lu">Username</label>
+    <input type="text" id="lu" autocomplete="username" required>
+    <label class="q" for="lp">Password</label>
+    <input type="password" id="lp" autocomplete="current-password" required>
+    <div id="loginMsg" class="msg"></div>
+    <button class="btn block" id="loginBtn">Sign in</button>
+  </form>
+</main>
+
+<!-- ============ dashboard ============ -->
+<main class="wrap" id="dash" hidden>
+  <div class="topbar">
+    <h1>Admin <span style="color:var(--muted);font-weight:600" id="evName"></span></h1>
+    <span class="sp"></span>
+    <label class="switch" title="Refresh results every 15 seconds"><input type="checkbox" id="auto" checked> Live</label>
+    <button class="ghost sm" id="refresh">↻ Refresh</button>
+    <button class="ghost sm" id="logout">Sign out</button>
+  </div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="teams">Teams <span class="count" id="cTeams"></span></button>
+    <button role="tab" data-tab="votes">Votes <span class="count" id="cVotes"></span></button>
+    <button role="tab" data-tab="feedback">Panel feedback <span class="count" id="cFb"></span></button>
+    <button role="tab" data-tab="settings">Settings</button>
+  </div>
+
+  <!-- overview -->
+  <section data-pane="overview">
+    <div class="panel">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0">Voting window</h2><span class="pill" id="vState"></span>
+      </div>
+      <div class="clock" id="vClock"></div>
+      <div class="hint" id="vSub" style="margin-top:0"></div>
+      <div class="grid2" style="margin-top:8px">
+        <div><label class="q" for="vOpen">Opens</label><input type="datetime-local" id="vOpen" data-voting="opensAt"></div>
+        <div><label class="q" for="vClose">Closes</label><input type="datetime-local" id="vClose" data-voting="closesAt"></div>
+      </div>
+      <div class="btnrow">
+        <button class="ghost" data-quick="open">▶ Open now</button>
+        <button class="ghost" data-quick="15">+15 min</button>
+        <button class="ghost" data-quick="30">+30 min</button>
+        <button class="ghost" data-quick="60">+1 hour</button>
+        <button class="ghost danger" data-quick="close">■ Close now</button>
+      </div>
+      <p class="hint">Quick buttons save immediately. "+" extends the closing time (from now, if voting has already closed).</p>
+    </div>
+
+    <div class="grid4" id="stats"></div>
+
+    <div class="panel">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1">Results <span class="hint" style="font-weight:500;margin-left:6px">only visible here</span></h2>
+        <button class="ghost sm" id="csv">⬇ CSV</button>
+        <button class="ghost sm" id="setFinalists">★ Make top 5 the Pitch Day finalists</button>
+      </div>
+      <p class="hint">Ordered by most 1st-place votes, then 2nd-place, and so on. The dashed line marks the top 5 cut-off.</p>
+      <div class="scroll"><table class="tbl" id="results"></table></div>
+    </div>
+  </section>
+
+  <!-- teams -->
+  <section data-pane="teams" hidden>
+    <div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <p style="margin:0;flex:1" class="hint">Teams appear on the showcase and the ballot in this order. Ticked <b>Finalist</b> teams appear in the panel feedback form.</p>
+      <button class="btn" id="addTeam">+ Add team</button>
+    </div>
+    <div id="teams"></div>
+  </section>
+
+  <!-- votes -->
+  <section data-pane="votes" hidden>
+    <div class="panel">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <input type="text" id="vq" placeholder="Search employee ID" inputmode="numeric" style="max-width:260px">
+        <span class="hint" style="margin:0" id="vInfo"></span>
+      </div>
+      <div class="scroll" style="margin-top:10px"><table class="tbl" id="votes"></table></div>
+    </div>
+  </section>
+
+  <!-- feedback -->
+  <section data-pane="feedback" hidden>
+    <div class="panel">
+      <label class="q" for="fq">Project</label>
+      <select id="fq"></select>
+      <div id="fb"></div>
+    </div>
+  </section>
+
+  <!-- settings -->
+  <section data-pane="settings" hidden>
+    <div class="panel">
+      <h2>Event</h2>
+      <div class="grid2">
+        <div><label class="q" for="sTitle">Title</label><input type="text" id="sTitle" data-path="event.title"></div>
+        <div><label class="q" for="sSub">Subtitle</label><input type="text" id="sSub" data-path="event.subtitle"></div>
+      </div>
+      <label class="q" for="sEd">Edition line (top of the showcase)</label>
+      <input type="text" id="sEd" data-path="event.edition" placeholder="e.g. Exhibition 12 Aug · C-DAC Kharghar">
+    </div>
+    <div class="panel">
+      <h2>Panel feedback</h2>
+      <label class="q" for="sPin">Event PIN for panelists</label>
+      <input type="text" id="sPin" data-path="feedbackPin" placeholder="Leave empty to keep the feedback form closed" autocomplete="off" style="max-width:320px">
+      <p class="hint">Share it only with the expert panel. The feedback form rejects submissions while this is empty.</p>
+    </div>
+  </section>
+</main>
+
+<div class="savebar" id="savebar" hidden>
+  <span>Unsaved changes</span>
+  <button class="ghost sm" id="discard">Discard</button>
+  <button class="btn" id="save">Save</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
+let creds = JSON.parse(sessionStorage.getItem('udyam.admin') || 'null');
+let data = null, draft = null, dirty = false, offset = 0, tab = 'overview';
+
+// ---------- API ----------
+async function admin(op, extra = {}) {
+  const out = await apiPost({ type: 'admin', ...creds, op, ...extra });
+  if (out.auth === false) { logout(out.error); throw new Error(out.error); }
+  return out;
+}
+function toast(kind, text) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = text;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+
+// ---------- login ----------
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  creds = { user: $('lu').value.trim(), password: $('lp').value };
+  $('loginBtn').disabled = true; $('loginBtn').textContent = 'Signing in…';
+  const out = await apiPost({ type: 'admin', ...creds, op: 'state' });
+  $('loginBtn').disabled = false; $('loginBtn').textContent = 'Sign in';
+  if (!out.ok) { $('loginMsg').className = 'msg err'; $('loginMsg').textContent = out.error; return; }
+  sessionStorage.setItem('udyam.admin', JSON.stringify(creds)); // cleared when the tab closes
+  $('lp').value = '';
+  enter(out);
+});
+function logout(msg) {
+  creds = null; sessionStorage.removeItem('udyam.admin');
+  $('dash').hidden = true; $('savebar').hidden = true; $('loginView').hidden = false;
+  if (msg) { $('loginMsg').className = 'msg err'; $('loginMsg').textContent = msg; }
+}
+$('logout').onclick = () => { if (!dirty || confirm('Discard unsaved changes and sign out?')) logout(); };
+
+function enter(out) {
+  $('loginView').hidden = true; $('dash').hidden = false;
+  load(out, true);
+}
+
+// ---------- state ----------
+function load(out, resetDraft) {
+  data = out;
+  offset = Date.parse(out.voting.now) - Date.now();
+  const full = resetDraft || !dirty; // keep the admin's unsaved edits (and cursor) untouched on live refresh
+  if (full) { draft = clone(out.config); setDirty(false); }
+  renderAll(full);
+}
+function setDirty(v) { dirty = v; $('savebar').hidden = !v; }
+async function refresh(quiet) {
+  const out = await admin('state').catch(() => null);
+  if (out && out.ok) load(out, false); else if (!quiet) toast('err', (out && out.error) || 'Could not refresh');
+}
+async function save(msg = 'Saved') {
+  $('save').disabled = true;
+  const out = await admin('saveConfig', { config: draft }).catch(() => null);
+  $('save').disabled = false;
+  if (!out || !out.ok) return toast('err', (out && out.error) || 'Save failed'), false;
+  load(out, true); toast('ok', msg); return true;
+}
+$('save').onclick = () => save();
+$('discard').onclick = () => { draft = clone(data.config); setDirty(false); renderAll(true); };
+$('refresh').onclick = () => refresh(false);
+setInterval(() => { if (creds && data && $('auto').checked && !document.hidden) refresh(true); }, 15000);
+window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
+// ---------- tabs ----------
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== tab);
+});
+
+// ---------- helpers ----------
+const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const fromLocal = v => v ? new Date(v).toISOString() : '';
+const now = () => Date.now() + offset;
+const state = v => { const o = Date.parse(v.opensAt), c = Date.parse(v.closesAt), n = now(); return isNaN(o) || isNaN(c) ? 'unscheduled' : n < o ? 'upcoming' : n >= c ? 'closed' : 'open'; };
+const titleOf = id => (data.config.projects.find(p => p.id === id) || {}).title || `(removed team: ${id})`;
+const slug = (t, taken) => {
+  let s = String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'team';
+  if (!/^[a-z]/.test(s)) s = 'p-' + s;
+  let id = s, n = 2; while (taken.has(id)) id = `${s}-${n++}`;
+  return id;
+};
+function download(name, rows) {
+  const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })), download: name });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ---------- render ----------
+function renderAll(full = true) {
+  $('evName').textContent = '· ' + (data.config.event.title || 'UDYAM');
+  $('cTeams').textContent = data.config.projects.length;
+  $('cVotes').textContent = data.votes.length;
+  $('cFb').textContent = data.feedback.length;
+  renderStats(); renderResults(); renderVotes(); renderFeedback(); tickVoting();
+  if (full) { renderVoting(); renderTeams(); renderSettings(); }
+}
+
+function renderVoting() {
+  const v = draft.voting;
+  if (document.activeElement !== $('vOpen')) $('vOpen').value = toLocal(v.opensAt);
+  if (document.activeElement !== $('vClose')) $('vClose').value = toLocal(v.closesAt);
+  tickVoting();
+}
+function tickVoting() {
+  if (!data) return;
+  const v = data.config.voting, st = state(v), n = now();
+  $('vState').className = 'pill ' + st;
+  $('vState').textContent = { open: 'Open', upcoming: 'Scheduled', closed: 'Closed', unscheduled: 'Not scheduled' }[st];
+  $('vClock').textContent = st === 'open' ? fmtLeft(Date.parse(v.closesAt) - n) : st === 'upcoming' ? fmtLeft(Date.parse(v.opensAt) - n) : '—';
+  $('vSub').textContent = {
+    open: `left · closes ${fmtWhen(v.closesAt)}`,
+    upcoming: `until voting opens · ${fmtWhen(v.opensAt)} → ${fmtWhen(v.closesAt)}`,
+    closed: `Closed ${fmtWhen(v.closesAt)}`,
+    unscheduled: 'Set the opening and closing time below, or press "Open now".',
+  }[st];
+}
+setInterval(tickVoting, 1000);
+
+document.querySelectorAll('[data-voting]').forEach(inp => inp.addEventListener('change', () => {
+  draft.voting[inp.dataset.voting] = fromLocal(inp.value); setDirty(true);
+}));
+document.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', async () => {
+  const q = b.dataset.quick, v = draft.voting, n = now();
+  const iso = t => new Date(t).toISOString();
+  if (q === 'open') {
+    v.opensAt = iso(n);
+    if (!(Date.parse(v.closesAt) > n)) v.closesAt = iso(n + 4 * 3600e3); // default 4 hours
+  } else if (q === 'close') {
+    if (!confirm('Close voting now? Employees will no longer be able to vote.')) return;
+    v.closesAt = iso(n);
+    if (!(Date.parse(v.opensAt) < n)) v.opensAt = iso(n - 1000);
+  } else {
+    const base = Math.max(Date.parse(v.closesAt) || 0, n);
+    v.closesAt = iso(base + +q * 60e3);
+    if (!(Date.parse(v.opensAt) < n)) v.opensAt = iso(n);
+  }
+  b.disabled = true;
+  await save({ open: 'Voting opened', close: 'Voting closed' }[q] || `Extended – closes ${fmtWhen(v.closesAt)}`);
+  b.disabled = false;
+}));
+
+function renderStats() {
+  const finalists = data.config.projects.filter(p => p.finalist).length;
+  $('stats').innerHTML = [[data.votes.length, 'Voters'], [data.config.projects.length, 'Teams'], [finalists, 'Finalists'], [data.feedback.length, 'Panel responses']]
+    .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+
+function renderResults() {
+  const r = data.results;
+  if (!r.length) { $('results').innerHTML = '<tr><td class="empty">Add teams to see results.</td></tr>'; return; }
+  $('results').innerHTML = `<thead><tr><th class="n">#</th><th>Team</th>${ORD.map(o => `<th class="n">${o}</th>`).join('')}<th class="n">Times ranked</th></tr></thead><tbody>` +
+    r.map((x, i) => `<tr class="${i < 5 ? 'top' : ''}${i === 5 ? ' cut' : ''}">
+      <td class="n"><span class="pos">${data.votes.length ? x.position : '–'}</span></td>
+      <td><b>${esc(x.title)}</b>${x.course ? ` <span class="tag" data-course="${esc(x.course)}">${esc(x.course)}</span>` : ''}${x.tied ? '<span class="tie">TIE</span>' : ''}</td>
+      ${x.counts.map(c => `<td class="n">${c}</td>`).join('')}<td class="n">${x.total}</td></tr>`).join('') + '</tbody>';
+}
+$('csv').onclick = () => download('udyam-results.csv', [['Position', 'Team', 'Course', ...ORD, 'Times ranked'],
+  ...data.results.map(x => [x.position, x.title, x.course, ...x.counts, x.total])]);
+$('setFinalists').onclick = () => {
+  const r = data.results;
+  if (!data.votes.length) return toast('err', 'No votes yet');
+  const top = new Set(r.slice(0, 5).map(x => x.id));
+  if (r[5] && r[5].position === r[4].position && !confirm('There is a tie at the 5th place. Continue with the current order anyway?')) return;
+  draft.projects.forEach(p => p.finalist = top.has(p.id));
+  setDirty(true); renderTeams();
+  toast('ok', 'Top 5 marked as finalists – press Save to apply');
+};
+
+// ---------- teams editor ----------
+const TEAM_FIELDS = [['title', 'Title', 'text'], ['course', 'Course', 'text', 'AC / BDA / AI'], ['members', 'Members', 'text', 'Comma separated'],
+  ['problem', 'Problem', 'area'], ['solution', 'Solution', 'area'], ['tech', 'Tech stack', 'text', 'Comma separated'],
+  ['video', 'Demo video link', 'text', 'YouTube or Google Drive link'], ['code', 'Code / demo link', 'text', 'Optional']];
+function renderTeams() {
+  const votesFor = id => data.votes.filter(v => v.ranks.includes(id)).length;
+  $('teams').innerHTML = draft.projects.length ? draft.projects.map((p, i) => `
+    <div class="team">
+      <div class="head">
+        <b>${i + 1}. ${esc(p.title || 'New team')}</b>
+        <label class="switch"><input type="checkbox" data-i="${i}" data-k="finalist" ${p.finalist ? 'checked' : ''}> Finalist</label>
+        <button class="ghost sm" data-move="-1" data-i="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button>
+        <button class="ghost sm" data-move="1" data-i="${i}" ${i < draft.projects.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>
+        <button class="ghost sm danger" data-del="${i}">Delete</button>
+      </div>
+      <div class="meta">Link id: <code>#${esc(p.id)}</code>${p._new ? ' (set from the title when saved)' : ''} · ${votesFor(p.id)} ballots include this team</div>
+      <div class="grid2">${TEAM_FIELDS.map(([k, l, t, ph]) => {
+        const val = Array.isArray(p[k]) ? p[k].join(', ') : (p[k] || '');
+        const attrs = `data-i="${i}" data-k="${k}" placeholder="${esc(ph || '')}"`;
+        return `<div${t === 'area' ? '' : ''}><label class="q">${l}</label>${t === 'area' ? `<textarea ${attrs} style="min-height:70px">${esc(val)}</textarea>` : `<input type="text" ${attrs} value="${esc(val)}">`}</div>`;
+      }).join('')}</div>
+    </div>`).join('') : '<div class="panel empty">No teams yet – add the exhibition teams here.</div>';
+}
+$('teams').addEventListener('input', e => {
+  const el = e.target, p = draft.projects[el.dataset.i]; if (!p || !el.dataset.k) return;
+  p[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.k === 'title' && p._new) {
+    const taken = new Set(draft.projects.filter(x => x !== p).map(x => x.id));
+    p.id = slug(el.value, taken);
+    el.closest('.team').querySelector('.meta code').textContent = '#' + p.id;
+  }
+  setDirty(true);
+});
+$('teams').addEventListener('click', e => {
+  const mv = e.target.closest('[data-move]'), del = e.target.closest('[data-del]');
+  if (mv) {
+    const i = +mv.dataset.i, j = i + +mv.dataset.move;
+    [draft.projects[i], draft.projects[j]] = [draft.projects[j], draft.projects[i]];
+  } else if (del) {
+    const p = draft.projects[+del.dataset.del], n = data.votes.filter(v => v.ranks.includes(p.id)).length;
+    if (!confirm(`Delete "${p.title || 'this team'}"?${n ? `\n\n${n} ballots include it – it will drop out of the results.` : ''}`)) return;
+    draft.projects.splice(+del.dataset.del, 1);
+  } else return;
+  setDirty(true); renderTeams();
+});
+$('addTeam').onclick = () => {
+  const taken = new Set(draft.projects.map(p => p.id));
+  draft.projects.push({ _new: true, id: slug('team', taken), title: '', course: '', members: [], problem: '', solution: '', tech: [], video: '', code: '', finalist: false });
+  setDirty(true); renderTeams();
+  $('teams').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('teams').lastElementChild.querySelector('[data-k=title]').focus();
+};
+
+// ---------- votes ----------
+function renderVotes() {
+  const q = $('vq').value.trim();
+  const list = data.votes.filter(v => !q || v.id.includes(q)).slice().reverse();
+  $('vInfo').textContent = `${list.length} of ${data.votes.length} ballots`;
+  $('votes').innerHTML = list.length ? `<thead><tr><th>Time</th><th>Employee ID</th>${ORD.map(o => `<th>${o}</th>`).join('')}<th></th></tr></thead><tbody>` +
+    list.map(v => `<tr><td style="white-space:nowrap">${esc(new Date(v.time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td>
+      <td><code>${esc(v.id)}</code></td>${v.ranks.map(id => `<td>${esc(titleOf(id))}</td>`).join('')}
+      <td><button class="ghost sm danger" data-delvote="${esc(v.id)}">Delete</button></td></tr>`).join('') + '</tbody>'
+    : '<tr><td class="empty">No ballots yet.</td></tr>';
+}
+$('vq').addEventListener('input', () => { $('vq').value = $('vq').value.replace(/\D/g, '').slice(0, 6); renderVotes(); });
+$('votes').addEventListener('click', async e => {
+  const b = e.target.closest('[data-delvote]'); if (!b) return;
+  if (!confirm(`Delete the ballot from employee ID ${b.dataset.delvote}? This can't be undone, and that ID will be able to vote again.`)) return;
+  b.disabled = true;
+  const out = await admin('deleteVote', { employeeId: b.dataset.delvote }).catch(() => null);
+  if (!out || !out.ok) { b.disabled = false; return toast('err', (out && out.error) || 'Delete failed'); }
+  load(out, false); toast('ok', 'Ballot deleted');
+});
+
+// ---------- panel feedback ----------
+function renderFeedback() {
+  const fb = data.feedback, projects = [...new Set([...data.config.projects.filter(p => p.finalist).map(p => p.title), ...fb.map(f => f.project)])];
+  const cur = $('fq').value;
+  $('fq').innerHTML = '<option value="">All projects</option>' + projects.map(p => `<option${p === cur ? ' selected' : ''}>${esc(p)}</option>`).join('');
+  const list = fb.filter(f => !$('fq').value || f.project === $('fq').value);
+  $('fb').innerHTML = list.length ? list.map(f => `<div class="fb">
+    <h4>${esc(f.project)} <span class="hint" style="margin:0;font-weight:500">by ${esc(f.panelist)}</span>
+      ${f.recommendation ? `<span class="tag">${esc(f.recommendation)}</span>` : ''}${f.interest ? `<span class="tag" data-course="AI">${esc(f.interest)}</span>` : ''}</h4>
+    <dl>${[['What impressed', f.impressed], ['To improve', f.improve], ['Recommendation / direction', f.direction],
+      ['Engagement', [f.engagement, f.engagementOther].filter(Boolean).join(', ')], ['Contact / next step', f.contact], ['Other comments', f.comments]]
+      .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`).join('')
+    : '<p class="empty">No panel feedback yet.</p>';
+}
+$('fq').addEventListener('change', renderFeedback);
+
+// ---------- settings ----------
+function renderSettings() {
+  document.querySelectorAll('[data-path]').forEach(el => {
+    if (document.activeElement === el) return;
+    const [a, b] = el.dataset.path.split('.');
+    el.value = (b ? draft[a][b] : draft[a]) || '';
+  });
+}
+document.querySelectorAll('[data-path]').forEach(el => el.addEventListener('input', () => {
+  const [a, b] = el.dataset.path.split('.');
+  if (b) draft[a][b] = el.value; else draft[a] = el.value;
+  setDirty(true);
+}));
+
+// ---------- boot ----------
+if (creds) admin('state').then(out => out.ok ? enter(out) : logout(out.error), () => {});
+</script>
+</body>
+</html>

@@ -1,70 +1,73 @@
 # UDYAM Site
 
-This repo holds the web pages for UDYAM, the C-DAC Kharghar student project pitching event. It is hosted on GitHub Pages.
+This repo holds the web pages for UDYAM, the C-DAC Kharghar student project pitching event. The pages are hosted on GitHub Pages, and the data lives in a Google Sheet behind a small Apps Script backend.
 
 | Page | URL | Who uses it |
 |---|---|---|
 | Project Showcase | `https://<user>.github.io/<repo>/` | Everyone; the stall QR codes open it |
-| Stall QR codes (print) | `…/qr.html` | Organisers, before Day 1 |
-| Exhibition Voting | `…/voting/` | C-DAC employees on Day 1: rank their top 5 (6-digit employee ID, one vote each) |
+| Exhibition Voting | `…/voting/` | C-DAC employees on Day 1: enter a 6-digit ID and rank their top 5 |
 | Panel Feedback | `…/feedback/` | Panelists on Day 2 (needs the event PIN) |
+| **Admin** | `…/admin/` | Organisers only: results, voting times, teams, votes, feedback, settings |
+| Stall QR codes (print) | `…/qr.html` | Organisers, before Day 1 |
 
 ```
-index.html          Showcase page
-qr.html             Printable stall QR codes
-projects.js         Settings + project data: the ONLY file to edit for content
-voting/index.html   Day 1 vote: rank exactly 5 projects, 1st to 5th
-assets/site.css     Shared design (dark theme)
-feedback/index.html Day 2 Panel Evaluation & Industry Engagement form
-apps-script/Code.gs Backend for voting + feedback (runs in Google Apps Script, not on Pages)
+config.js           The Apps Script Web app URL: the ONLY thing to edit in this repo
+index.html          Showcase
+voting/             Day 1 ranked ballot (live countdown, opens and closes on schedule)
+feedback/           Day 2 Panel Evaluation & Industry Engagement form
+admin/              Admin dashboard
+qr.html             Printable stall QR codes plus a "Vote here" poster
+assets/             Shared design (site.css) and helpers (app.js)
+apps-script/Code.gs Backend (runs in Google Apps Script, not on Pages)
 ```
+
+Teams, event text, voting times and the panel PIN are all **edited on the admin page**. Changes go live immediately, with no commit or push needed.
 
 ## One-time setup
 
-### 1. GitHub Pages
-In the repo, go to **Settings → Pages**, choose **Deploy from branch**, and select `main` / root. The site address appears there after about a minute.
-
-### 2. Backend (one Google Sheet for both voting and feedback)
-1. Create a Google Sheet named **UDYAM – Responses**.
+### 1. Backend (Google Sheet)
+1. Create a Google Sheet named **UDYAM – Data**.
 2. Open **Extensions → Apps Script** and replace the code there with `apps-script/Code.gs`. Save.
-3. Choose `setup` in the function dropdown and click **Run**. Allow the permissions it asks for. This creates the tabs **Votes**, **Results** and **Panel Feedback**.
-4. Go to **Project Settings → Script properties** and add the key `PIN` with your event PIN for panelists as the value.
+3. Choose `setup` in the function dropdown and click **Run**. Allow the permissions it asks for. This creates the tabs **Config**, **Votes** and **Panel Feedback**.
+4. Go to **Project Settings → Script properties** and add two properties:
+   - `ADMIN_USER`: the admin username
+   - `ADMIN_PASSWORD`: a strong password. Share it only with the organisers.
 5. Click **Deploy → New deployment**. Choose the type **Web app**, set *Execute as* to **Me** and *Who has access* to **Anyone**, then click **Deploy**.
-6. Copy the Web app URL, which ends in `/exec`, into `EVENT.endpoint` in `projects.js`. Commit and push.
+6. Copy the Web app URL, which ends in `/exec`, into `config.js`. Commit and push.
 
-### 3. Voter IDs
-You don't need a list of employees. Each voter types their 6-digit employee ID, and it's saved with their vote in the **Votes** tab.
-- The ID must be exactly 6 digits.
-- If an ID has already voted, any later vote with it is rejected.
+### 2. GitHub Pages
+In the repo, go to **Settings → Pages**, choose **Deploy from branch**, and select `main` / root.
+
+### 3. First login
+Open `…/admin/` and sign in. Then:
+- **Teams:** add the 6–8 exhibition teams with title, course, members, problem, solution, tech stack, demo video link and code link.
+- **Settings:** set the event text and the panel PIN.
+- **Overview:** set the voting window (opens and closes).
 
 ## Event timeline
 
-**After finalist selection (6–8 teams)**
-1. Collect each team's demo video link (YouTube unlisted, or Google Drive shared as "Anyone with the link") and an optional GitHub link.
-2. Fill in `projects.js` with one block per team and delete the sample blocks. Commit and push. The showcase and the voting page both read from this list.
-3. Check every card and video on a phone.
-4. Open `…/qr.html` on the live site, print it, and put one label at each stall. Scan each label to confirm it opens the right card.
-5. Cast one test vote with your own ID and check that it appears in **Votes** (as Rank 1–5) and in **Results**. Then delete that row from **Votes**.
+**Before Day 1**
+- Check every team card and video on the showcase, using a phone.
+- Print `…/qr.html` (one label per stall, plus the "Vote for your top 5" poster) and scan each label to check it.
+- Test voting: on the admin page, press **Open now**, cast one vote with a test ID, check it under **Votes**, delete it, then set the real voting window.
 
-**Day 1 – Exhibition (12 PM – 4 PM)**
-- Share the `…/voting/` link, or a QR code for it, at the venue.
-- At 4 PM, add the script property `VOTING_CLOSED` = `true`. Any vote sent after that is rejected.
-- The **Results** tab shows, for each project, how many employees ranked it 1st, 2nd, 3rd, 4th and 5th. Projects are ordered by the most 1st-place votes; a tie on that is decided by 2nd-place votes, then 3rd, and so on. It also shows the total number of voters. The top 5 go to Pitch Day.
-- The QR sheet also prints a large **"Vote for your top 5"** poster that links to the voting page. Put it up at the venue.
-
-**After Day 1 voting**
-- In `projects.js`, set `finalist: true` for the 5 Pitch Day teams. Commit and push. The feedback form's project list updates automatically.
-- Submit one test feedback response, check it, and delete that row.
-- Share the `…/feedback/` link and the PIN with panelists only.
+**Day 1 – Exhibition**
+- Employees open the voting page, enter their 6-digit ID, rank their top 5 teams and submit. Each ID can vote once.
+- The voting page opens and closes on its own at the scheduled times and shows a live countdown.
+- On the admin page you can:
+  - press **+15 min**, **+30 min** or **+1 hour** to extend voting, or **Close now** to end it;
+  - watch the live **Results**, which only the admin can see. Teams are ordered by most 1st-place votes, then 2nd-place, and so on, and ties are flagged. You can download the results as a CSV;
+  - delete suspicious ballots under **Votes**.
+- After voting closes, press **Make top 5 the Pitch Day finalists** on the admin page, then **Save**.
 
 **Day 2 – Pitch**
-- Feedback lands in **Panel Feedback**, one row per panelist per project. If a panelist submits again for the same project, the new answers replace the old row.
-- Keep printed Panel Evaluation Forms (Annexure B) as a backup in case of network problems.
+- Share the `…/feedback/` link and the PIN with panelists. The form lists only the finalist teams.
+- Read the responses under **Panel feedback** on the admin page. The raw data is in the Sheet's **Panel Feedback** tab.
 
 ## Notes
-- Everything in this repo is public. Leave `members: []` or `code: ''` empty for any team that shouldn't have those shown publicly.
-- **Voting security:** IDs aren't checked against a list of real employees. Anyone could type an unused 6-digit number and vote, and someone who knows a colleague's ID could vote as that colleague. The Votes tab records every ID with its time, so suspicious entries can be checked and deleted before announcing the top 5. If this matters, check IDs at a voting desk at the venue.
-- Votes store project titles. Don't rename a project in `projects.js` after voting starts.
-- Don't change a project's `id` after printing its QR code, or that code will stop pointing to its card.
-- `qr.html` loads its QR library from a CDN, so open it online.
-- If you edit `Code.gs` later, go to **Deploy → Manage deployments → Edit → New version**. This keeps the Web app URL the same.
+- **Admin security:** the admin password is checked by the server on every request. Wrong attempts are slowed down. The browser forgets the login when the tab is closed. Results and the panel PIN are never sent to the public pages.
+- **Voting security:** IDs aren't checked against a list of employees. Anyone could type an unused 6-digit number, or a colleague's ID. Every ballot is logged with its time under **Votes**, so suspicious entries can be deleted before the finalists are set.
+- Ballots store team link ids, so renaming a team on the admin page is safe. Deleting a team removes it from the results.
+- A team's link id (`#…`) is fixed when it's first saved. It's what the printed QR codes point to.
+- Everything in this repo is public. Secrets (the admin password and the PIN) live only in Apps Script and the Sheet.
+- If you edit `Code.gs` later, go to **Deploy → Manage deployments → Edit → New version**. This keeps the URL the same.

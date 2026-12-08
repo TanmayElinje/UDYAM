@@ -7,14 +7,8 @@
 <meta name="robots" content="noindex">
 <title>UDYAM – Panel Evaluation & Industry Engagement</title>
 <link rel="stylesheet" href="../assets/site.css">
-<script src="../projects.js"></script>
-<script>
-  // Endpoint and finalists both come from ../projects.js
-  const CONFIG = {
-    endpoint: EVENT.endpoint,
-    projects: PROJECTS.filter(p => p.finalist).map(p => p.title),
-  };
-</script>
+<script src="../config.js"></script>
+<script src="../assets/app.js"></script>
 <style>
   .progress { display: flex; gap: 6px; margin-top: 18px; flex-wrap: wrap; }
   .progress span { font-size: .78rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
@@ -97,7 +91,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CONFIG = { projects: [] }; // finalists, loaded from the backend
 const ENGAGEMENT = ['Mentorship / Guidance', 'Technical Support', 'Business / Domain Guidance', 'Incubation / Startup Support',
   'Industry Pilot / Proof of Concept', 'Further Development Collaboration', 'Explore taking the project forward with the students'];
 const INTEREST = ['Interested', 'Highly Interested', 'Would like to discuss further'];
@@ -121,7 +115,11 @@ function fillProjects(selected) {
   $('progress').innerHTML = CONFIG.projects.map(p => `<span class="${done.includes(p) ? 'done' : ''}">${done.includes(p) ? '✓ ' : ''}${esc(p)}</span>`).join('');
 }
 fillProjects();
-if (!CONFIG.projects.length) show('err', 'No finalists set yet: mark the Pitch Day teams with finalist: true in projects.js.');
+apiGet().then(site => {
+  CONFIG.projects = site.projects.filter(p => p.finalist).map(p => p.title);
+  fillProjects();
+  if (!CONFIG.projects.length) show('err', 'The Pitch Day finalists have not been set yet. Please check with the organisers.');
+}, err => show('err', "Couldn't load the project list – please refresh in a moment."));
 
 function show(kind, text) { $('msg').className = 'msg ' + kind; $('msg').textContent = text; $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
@@ -145,11 +143,8 @@ $('f').addEventListener('submit', async e => {
 
   $('submit').disabled = true; $('submit').textContent = 'Submitting…';
   try {
-    let out;
-    try {
-      const res = await fetch(CONFIG.endpoint, { method: 'POST', body: JSON.stringify(data) });
-      out = await res.json();
-    } catch (_) { throw new Error('network'); }
+    const out = await apiPost(data);
+    if (out.network) throw new Error('network');
     if (!out.ok) return show('err', out.error || 'Submission failed. Please try again.');
     localStorage.setItem('udyam.panelist', data.panelist);
     localStorage.setItem('udyam.pin', data.pin);

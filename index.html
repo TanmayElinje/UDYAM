@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#090d1a">
 <title>UDYAM – Project Showcase</title>
 <link rel="stylesheet" href="assets/site.css">
-<script src="projects.js"></script>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
 <style>
   .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
   .stat { padding: 12px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 120px; }
@@ -42,6 +43,12 @@
   .cta { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
   .cta p { margin: 0; color: var(--muted); }
   .cta b { color: var(--text); }
+  .cta[hidden] { display: none; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }
+  .live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(61,220,151,.6); animation: ping 1.6s infinite; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 10px rgba(61,220,151,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,151,0); } }
+  .skeleton { height: 340px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
 </style>
 </head>
 <body>
@@ -59,17 +66,15 @@
 
 <main class="wrap">
   <div class="chips filters" id="filters" role="radiogroup" aria-label="Filter by course"></div>
-  <div class="grid" id="grid"></div>
-  <section class="panel cta">
-    <p><b>C-DAC employee?</b> Pick your top 5 projects – the five with the most votes pitch to the expert panel.</p>
-    <a class="btn" href="voting/">Cast your vote →</a>
+  <div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  <section class="panel cta" id="cta" hidden>
+    <p id="ctaText"></p>
+    <a class="btn" href="voting/" id="ctaBtn">Rank your top 5 →</a>
   </section>
 </main>
 <footer class="foot">UDYAM · C-DAC Kharghar · Projects from the current PG-Certified batch</footer>
 
 <script>
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 const initials = t => String(t).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 // YouTube / Google Drive share link -> embeddable URL; anything else -> null (shown as a plain link)
@@ -81,54 +86,74 @@ function embed(url) {
   return null;
 }
 
-document.getElementById('t').textContent = EVENT.title;
-document.getElementById('s').textContent = EVENT.subtitle;
-if (EVENT.edition) document.getElementById('eyebrow').textContent = EVENT.edition;
+function render(site) {
+  const { event, projects } = site;
+  document.getElementById('t').textContent = event.title;
+  document.getElementById('s').textContent = event.subtitle;
+  if (event.edition) document.getElementById('eyebrow').textContent = event.edition;
+  document.title = `${event.title} – ${event.subtitle}`;
 
-const courses = [...new Set(PROJECTS.map(p => p.course).filter(Boolean))];
-document.getElementById('stats').innerHTML = [
-  [PROJECTS.length, 'Projects'],
-  [courses.length, courses.length === 1 ? 'Course' : 'Courses'],
-  [PROJECTS.filter(p => safeUrl(p.video)).length, 'Demo videos'],
-].filter(([n]) => n > 0).map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  const courses = [...new Set(projects.map(p => p.course).filter(Boolean))];
+  document.getElementById('stats').innerHTML = [
+    [projects.length, 'Projects'],
+    [courses.length, courses.length === 1 ? 'Course' : 'Courses'],
+    [projects.filter(p => safeUrl(p.video)).length, 'Demo videos'],
+  ].filter(([n]) => n > 0).map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 
-document.getElementById('grid').innerHTML = PROJECTS.map((p, i) => {
-  const video = safeUrl(p.video), code = safeUrl(p.code), src = video && embed(video);
-  const media = src
-    ? `<div class="media"><iframe src="${esc(src)}" title="Demo video: ${esc(p.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
-    : `<div class="placeholder"><div><div class="mono">${esc(initials(p.title))}</div>${video ? 'Demo video – link below' : 'Live demo at the stall'}</div></div>`;
-  return `<article class="proj rise" id="${esc(p.id)}" data-course="${esc(p.course || '')}" style="--i:${i}">
-    ${media}
-    <div class="body">
-      ${p.course ? `<div><span class="tag">${esc(p.course)}</span></div>` : ''}
-      <h3>${esc(p.title)}</h3>
-      ${p.members?.length ? `<p class="members">${p.members.map(esc).join(' · ')}</p>` : ''}
-      <dl class="kv">
-        ${p.problem ? `<div><dt>Problem</dt><dd>${esc(p.problem)}</dd></div>` : ''}
-        ${p.solution ? `<div><dt>Solution</dt><dd>${esc(p.solution)}</dd></div>` : ''}
-        ${p.tech?.length ? `<div><dt>Tech stack</dt><dd class="tech">${p.tech.map(t => `<span>${esc(t)}</span>`).join('')}</dd></div>` : ''}
-      </dl>
-      ${video && !src || code ? `<div class="links">
-        ${video && !src ? `<a href="${esc(video)}" target="_blank" rel="noopener">▶ Watch demo</a>` : ''}
-        ${code ? `<a href="${esc(code)}" target="_blank" rel="noopener">{ } Code / Demo ↗</a>` : ''}
-      </div>` : ''}
-    </div>
-  </article>`;
-}).join('');
+  document.getElementById('grid').innerHTML = projects.length ? projects.map((p, i) => {
+    const video = safeUrl(p.video), code = safeUrl(p.code), src = video && embed(video);
+    const media = src
+      ? `<div class="media"><iframe src="${esc(src)}" title="Demo video: ${esc(p.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
+      : `<div class="placeholder"><div><div class="mono">${esc(initials(p.title))}</div>${video ? 'Demo video – link below' : 'Live demo at the stall'}</div></div>`;
+    return `<article class="proj rise" id="${esc(p.id)}" data-course="${esc(p.course || '')}" style="--i:${i}">
+      ${media}
+      <div class="body">
+        ${p.course ? `<div><span class="tag">${esc(p.course)}</span></div>` : ''}
+        <h3>${esc(p.title)}</h3>
+        ${p.members?.length ? `<p class="members">${p.members.map(esc).join(' · ')}</p>` : ''}
+        <dl class="kv">
+          ${p.problem ? `<div><dt>Problem</dt><dd>${esc(p.problem)}</dd></div>` : ''}
+          ${p.solution ? `<div><dt>Solution</dt><dd>${esc(p.solution)}</dd></div>` : ''}
+          ${p.tech?.length ? `<div><dt>Tech stack</dt><dd class="tech">${p.tech.map(t => `<span>${esc(t)}</span>`).join('')}</dd></div>` : ''}
+        </dl>
+        ${video && !src || code ? `<div class="links">
+          ${video && !src ? `<a href="${esc(video)}" target="_blank" rel="noopener">▶ Watch demo</a>` : ''}
+          ${code ? `<a href="${esc(code)}" target="_blank" rel="noopener">{ } Code / Demo ↗</a>` : ''}
+        </div>` : ''}
+      </div>
+    </article>`;
+  }).join('') : '<section class="panel">Projects will appear here soon.</section>';
 
-// Course filter chips (only when there is more than one course)
-if (courses.length > 1) {
-  const f = document.getElementById('filters');
-  f.innerHTML = ['All', ...courses].map((c, i) =>
-    `<label class="chip"><input type="radio" name="course" value="${esc(c)}"${i ? '' : ' checked'}>${esc(c)}</label>`).join('');
-  f.addEventListener('change', e => {
-    const c = e.target.value;
-    document.querySelectorAll('.proj').forEach(a => a.hidden = c !== 'All' && a.dataset.course !== c);
-  });
+  // Course filter chips (only when there is more than one course)
+  if (courses.length > 1) {
+    const f = document.getElementById('filters');
+    f.innerHTML = ['All', ...courses].map((c, i) =>
+      `<label class="chip"><input type="radio" name="course" value="${esc(c)}"${i ? '' : ' checked'}>${esc(c)}</label>`).join('');
+    f.addEventListener('change', e => {
+      const c = e.target.value;
+      document.querySelectorAll('.proj').forEach(a => a.hidden = c !== 'All' && a.dataset.course !== c);
+    });
+  }
+
+  // Voting call-to-action follows the live voting window
+  const tick = () => {
+    const st = liveState(site), cta = document.getElementById('cta'), now = serverNow(site);
+    cta.hidden = st === 'unscheduled';
+    document.getElementById('ctaBtn').hidden = st !== 'open';
+    document.getElementById('ctaText').innerHTML = {
+      open: `<span class="live">Voting is open</span> · closes in <b>${fmtLeft(Date.parse(site.voting.closesAt) - now)}</b>. C-DAC employees: rank your top 5 – the top five pitch to the expert panel.`,
+      upcoming: `<b>Voting opens ${esc(fmtWhen(site.voting.opensAt))}</b> (in ${fmtLeft(Date.parse(site.voting.opensAt) - now)}). C-DAC employees will rank their top 5 projects.`,
+      closed: '<b>Voting has closed.</b> Thank you to everyone who voted!',
+      unscheduled: '',
+    }[st];
+  };
+  tick(); setInterval(tick, 1000);
+
+  // Scroll to the card from a stall QR (#id) once cards exist
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'center' });
 }
 
-// Re-scroll to the card from a stall QR (#id) once cards exist
-if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'center' });
+apiGet().then(render, err => loadError(document.getElementById('grid'), err));
 </script>
 </body>
 </html>

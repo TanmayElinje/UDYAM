@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>UDYAM – Stall QR Codes (print)</title>
-<script src="projects.js"></script>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   @page { size: A4; margin: 12mm; }
@@ -59,7 +60,8 @@ function render() {
   label(new URL('voting/', base).href, 'Vote for your top 5', 'C-DAC employees: scan to rank your favourite projects (employee ID required)', 'vote');
   PROJECTS.forEach(p => label(new URL('#' + encodeURIComponent(p.id), base).href, p.title, 'Scan for project details & demo video'));
 }
-render();
+let PROJECTS = [];
+apiGet().then(site => { PROJECTS = site.projects; render(); }, err => loadError(document.getElementById('sheet'), err));
 </script>
 </body>
 </html>
