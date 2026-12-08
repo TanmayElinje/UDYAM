@@ -56,6 +56,7 @@ function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (_) { return json({ ok: false, error: 'Bad request' }); }
   if (d.type === 'admin') return json(admin(d));
+  if (d.type === 'checkId') return json(checkId(d)); // read-only, no lock needed
   return json(withLock(() => d.type === 'vote' ? vote(d) : feedback(d)));
 }
 
@@ -99,6 +100,13 @@ function vote(d) {
   if (readVotes().some(v => v.id === id)) return { ok: false, error: 'This employee ID has already voted.' };
   votesTab().appendRow([new Date(), "'" + id, ...choices]);
   return { ok: true };
+}
+
+/** Lets the ballot warn as soon as an ID is typed; vote() still re-checks on submit. */
+function checkId(d) {
+  const id = String(d.employeeId || '').trim();
+  if (!/^\d{6}$/.test(id)) return { ok: false, error: 'Employee ID must be exactly 6 digits.' };
+  return { ok: true, voted: readVotes().some(v => v.id === id) };
 }
 
 function readVotes() {

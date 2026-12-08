@@ -48,6 +48,10 @@
   .pick p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #emp { letter-spacing: .3em; font-variant-numeric: tabular-nums; font-size: 1.15rem; }
   #emp:placeholder-shown { letter-spacing: normal; font-size: 1rem; }
+  #emp.bad { border-color: var(--err); box-shadow: 0 0 0 4px rgba(255,107,107,.18); }
+  #emp.good { border-color: var(--ok); }
+  .idstate { margin: 8px 0 0; font-size: .9rem; font-weight: 700; min-height: 1.4em; }
+  .idstate.ok { color: var(--ok); } .idstate.bad { color: var(--err); } .idstate.wait { color: var(--muted); font-weight: 500; }
   .pick .info { flex: 1; min-width: 0; }
   .row { position: relative; }
   .row .pick { padding-right: 110px; }
@@ -118,7 +122,8 @@
     <section class="panel">
       <label class="q req" for="emp">Employee ID</label>
       <input type="text" id="emp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6-digit employee ID" required>
-      <p class="hint">One vote per employee ID. Your ranking can't be changed after you submit.</p>
+      <p class="idstate" id="idState" aria-live="polite"></p>
+      <p class="hint" style="margin-top:4px">One vote per employee ID. Your ranking can't be changed after you submit.</p>
     </section>
 
     <section class="panel">
@@ -202,6 +207,7 @@ function render() {
   $('count').textContent = `${order.length} of ${NEEDED} ranked`;
   $('submit').disabled = order.length !== NEEDED;
   $('submit').textContent = order.length === NEEDED ? 'Submit ranking' : `Rank ${NEEDED - order.length} more`;
+  if (idUsed()) { $('submit').disabled = true; $('submit').textContent = 'ID already voted'; }
 }
 
 $('slots').addEventListener('click', e => {
@@ -212,8 +218,30 @@ $('slots').addEventListener('click', e => {
   render();
 });
 
-// digits only, max 6
-$('emp').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+// digits only, max 6; check the ID with the server as soon as all 6 digits are in
+let idStatus = { id: '', voted: false }, checkSeq = 0, checkTimer;
+const idUsed = () => idStatus.voted && idStatus.id === $('emp').value;
+function setIdState(kind, text) {
+  $('idState').className = 'idstate ' + kind; $('idState').textContent = text;
+  $('emp').classList.toggle('bad', kind === 'bad'); $('emp').classList.toggle('good', kind === 'ok');
+}
+$('emp').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+  const id = e.target.value;
+  clearTimeout(checkTimer); checkSeq++;
+  if (id.length < 6) { setIdState('', id ? `${6 - id.length} more digit${id.length === 5 ? '' : 's'}` : ''); render(); return; }
+  setIdState('wait', 'Checking ID…'); render();
+  const seq = checkSeq;
+  checkTimer = setTimeout(async () => {
+    const out = await apiPost({ type: 'checkId', employeeId: id });
+    if (seq !== checkSeq) return; // a newer keystroke superseded this check
+    if (out.ok && typeof out.voted === 'boolean') {
+      idStatus = { id, voted: out.voted };
+      setIdState(out.voted ? 'bad' : 'ok', out.voted ? '✕ This employee ID has already voted.' : '✓ ID accepted – now rank your top 5.');
+    } else setIdState('', ''); // couldn't check (offline / older backend) – the server still checks on submit
+    render();
+  }, 250);
+});
 
 /** Show the ballot only while the voting window is open; otherwise a countdown / closed notice. */
 function phase() {
@@ -271,13 +299,17 @@ $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const employeeId = $('emp').value.trim();
   if (!/^\d{6}$/.test(employeeId)) { $('emp').focus(); return show('err', 'Please enter your 6-digit employee ID.'); }
+  if (idUsed()) { $('emp').focus(); return show('err', 'This employee ID has already voted.'); }
   if (order.length !== NEEDED) return show('err', `Please rank exactly ${NEEDED} teams.`);
   const ranking = order.map(id => titles.get(id));
   if (!confirm(`Submit your ranking?\n\n${ranking.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\nThis can't be changed afterwards.`)) return;
 
   $('submit').disabled = true; $('submit').textContent = 'Submitting…';
   const out = await apiPost({ type: 'vote', employeeId, choices: order });
-  if (!out.ok) { render(); return show('err', esc(out.error || 'Vote failed. Please try again.') + (out.network ? ' Your ranking is still here.' : '')); }
+  if (!out.ok) {
+    if (/already voted/i.test(out.error || '')) { idStatus = { id: employeeId, voted: true }; setIdState('bad', '✕ This employee ID has already voted.'); }
+    render(); return show('err', esc(out.error || 'Vote failed. Please try again.') + (out.network ? ' Your ranking is still here.' : ''));
+  }
   done(ranking);
 });
 
