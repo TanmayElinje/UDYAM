@@ -141,7 +141,7 @@
   <div class="topbar">
     <h1>Admin <span style="color:var(--muted);font-weight:600" id="evName"></span></h1>
     <span class="sp"></span>
-    <label class="switch" title="Refresh results every 15 seconds"><input type="checkbox" id="auto" checked> Live</label>
+    <label class="switch" title="Update results, ballots and feedback automatically every 5 seconds"><input type="checkbox" id="auto" checked> Live</label>
     <button class="ghost sm" id="refresh">↻ Refresh</button>
     <button class="ghost sm" id="logout">Sign out</button>
   </div>
@@ -309,7 +309,14 @@ async function save(msg = 'Saved') {
 $('save').onclick = () => save();
 $('discard').onclick = () => { draft = clone(data.config); setDirty(false); renderAll(true); };
 $('refresh').onclick = () => refresh(false);
-setInterval(() => { if (creds && data && $('auto').checked && !document.hidden) refresh(true); }, 15000);
+// live: results, ballots and feedback update every 5 s (and at once when the tab is shown again)
+let refreshing = false;
+async function liveRefresh() {
+  if (refreshing || !creds || !data || !$('auto').checked || document.hidden) return;
+  refreshing = true; try { await refresh(true); } finally { refreshing = false; }
+}
+setInterval(liveRefresh, 5000);
+document.addEventListener('visibilitychange', liveRefresh);
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 
 // ---------- tabs ----------

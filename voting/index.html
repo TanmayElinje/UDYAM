@@ -336,6 +336,18 @@ apiGet().then(s => {
   titles = new Map(site.projects.map(p => [p.id, p.title]));
   buildList(); render(); phase();
   setInterval(phase, 1000);
+  // admin changes (extend / close / reopen voting, edit teams) reach open ballots without a reload
+  keepFresh(next => {
+    if (submitted) return;
+    const teamsChanged = !sameJSON(next.projects, site.projects);
+    site = next;
+    if (teamsChanged) {
+      titles = new Map(site.projects.map(p => [p.id, p.title]));
+      order = order.filter(id => titles.has(id)); // keep the voter's picks, minus removed teams
+      buildList(); render();
+    }
+    phase();
+  });
 }, err => loadError($('gate'), err));
 </script>
 </body>

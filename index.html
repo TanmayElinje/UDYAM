@@ -93,7 +93,9 @@ function embed(url) {
   return null;
 }
 
-function render(site) {
+let site, course = 'All';
+
+function paint() {
   const { event, projects } = site;
   document.getElementById('t').textContent = event.title;
   document.getElementById('s').textContent = event.subtitle;
@@ -131,19 +133,18 @@ function render(site) {
     </article>`;
   }).join('') : '<section class="panel">Projects will appear here soon.</section>';
 
-  // Course filter chips (only when there is more than one course)
-  if (courses.length > 1) {
-    const f = document.getElementById('filters');
-    f.innerHTML = ['All', ...courses].map((c, i) =>
-      `<label class="chip"><input type="radio" name="course" value="${esc(c)}"${i ? '' : ' checked'}>${esc(c)}</label>`).join('');
-    f.addEventListener('change', e => {
-      const c = e.target.value;
-      document.querySelectorAll('.proj').forEach(a => a.hidden = c !== 'All' && a.dataset.course !== c);
-    });
-  }
+  // Course filter chips (only when there is more than one course); keeps the visitor's choice across live updates
+  const f = document.getElementById('filters');
+  if (!courses.includes(course)) course = 'All';
+  f.innerHTML = courses.length > 1 ? ['All', ...courses].map(c =>
+    `<label class="chip"><input type="radio" name="course" value="${esc(c)}"${c === course ? ' checked' : ''}>${esc(c)}</label>`).join('') : '';
+  f.onchange = e => { course = e.target.value; applyFilter(); };
+  applyFilter();
+}
+const applyFilter = () => document.querySelectorAll('.proj').forEach(a => a.hidden = course !== 'All' && a.dataset.course !== course);
 
-  // Voting call-to-action follows the live voting window
-  const tick = () => {
+// Voting call-to-action follows the live voting window
+const tick = () => {
     const st = liveState(site), cta = document.getElementById('cta'), now = serverNow(site);
     cta.hidden = st === 'unscheduled';
     document.getElementById('ctaBtn').hidden = st !== 'open';
@@ -153,14 +154,19 @@ function render(site) {
       closed: '<b>Voting has closed.</b> Thank you to everyone who voted!',
       unscheduled: '',
     }[st];
-  };
-  tick(); setInterval(tick, 1000);
+};
 
+apiGet().then(s => {
+  site = s; paint(); tick(); setInterval(tick, 1000);
   // Scroll to the card from a stall QR (#id) once cards exist
   if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'center' });
-}
-
-apiGet().then(render, err => loadError(document.getElementById('grid'), err));
+  // live: voting banner follows the admin's window; cards repaint only when teams/event text actually change
+  keepFresh(next => {
+    const changed = !sameJSON([next.event, next.projects], [site.event, site.projects]);
+    site = next;
+    if (changed) paint();
+  }, 30000);
+}, err => loadError(document.getElementById('grid'), err));
 </script>
 </body>
 </html>

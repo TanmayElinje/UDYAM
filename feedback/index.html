@@ -115,9 +115,17 @@ function fillProjects(selected) {
   $('progress').innerHTML = CONFIG.projects.map(p => `<span class="${done.includes(p) ? 'done' : ''}">${done.includes(p) ? '✓ ' : ''}${esc(p)}</span>`).join('');
 }
 fillProjects();
+const finalists = site => site.projects.filter(p => p.finalist).map(p => p.title);
 apiGet().then(site => {
-  CONFIG.projects = site.projects.filter(p => p.finalist).map(p => p.title);
+  CONFIG.projects = finalists(site);
   fillProjects();
+  // live: finalists ticked/unticked by the admin appear without a reload (selected project is kept)
+  keepFresh(next => {
+    const list = finalists(next);
+    if (sameJSON(list, CONFIG.projects)) return;
+    CONFIG.projects = list; fillProjects($('project').value);
+    if (list.length) $('msg').className = 'msg';
+  }, 30000);
   if (!CONFIG.projects.length) show('err', 'The Pitch Day finalists have not been set yet. Please check with the organisers.');
 }, err => show('err', "Couldn't load the project list – please refresh in a moment."));
 

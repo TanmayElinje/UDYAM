@@ -43,3 +43,11 @@ function liveState(site) {
 function loadError(el, err) {
   el.innerHTML = `<section class="panel"><b>Couldn't load the event data.</b><p class="hint">${esc(err.message || err)} – please refresh in a moment.</p></section>`;
 }
+
+/** Keep a page in sync with the admin's changes: re-fetch every `ms` while visible, and at once when the tab comes back. */
+function keepFresh(onUpdate, ms = 15000) {
+  const pull = () => { if (!document.hidden) apiGet().then(onUpdate, () => {}); }; // ignore blips; next pull retries
+  setInterval(pull, ms);
+  document.addEventListener('visibilitychange', pull);
+}
+const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
