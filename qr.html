@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UDYAM – Stall QR Codes (print)</title>
+<script src="projects.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  @page { size: A4; margin: 12mm; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #1a1a1a; }
+  .bar { padding: 12px 16px; background: #f4f6f9; border-bottom: 1px solid #d5dce6; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bar input { flex: 1; min-width: 280px; padding: 6px 8px; font: inherit; }
+  .bar button { padding: 7px 16px; font: inherit; cursor: pointer; }
+  .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; padding: 10mm; }
+  .label { border: 2px dashed #9aa7b8; border-radius: 10px; padding: 8mm 6mm; text-align: center; break-inside: avoid; }
+  .label .ev { font-weight: 800; letter-spacing: 3px; color: #1f3864; font-size: 20pt; }
+  .label .qr svg { width: 58mm; height: 58mm; }
+  .label h2 { margin: 2mm 0 1mm; font-size: 14pt; color: #1f3864; }
+  .label p { margin: 0; font-size: 10pt; color: #444; }
+  .err { color: #b00020; padding: 16px; }
+  @media print { .bar { display: none; } .sheet { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <label for="base"><b>Showcase link:</b></label>
+  <input id="base" type="url">
+  <button onclick="render()">Update</button>
+  <button onclick="print()">Print</button>
+</div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+// Default: the showcase index.html in the same folder as this page (correct once on GitHub Pages)
+document.getElementById('base').value = new URL('./', location.href).href;
+
+function render() {
+  const base = document.getElementById('base').value.trim();
+  const sheet = document.getElementById('sheet');
+  if (typeof qrcode === 'undefined') { sheet.innerHTML = '<p class="err">QR library could not load – check the internet connection.</p>'; return; }
+  sheet.innerHTML = '';
+  PROJECTS.forEach(p => {
+    const url = new URL('#' + encodeURIComponent(p.id), base).href;
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    const el = document.createElement('div');
+    el.className = 'label';
+    el.innerHTML = `<div class="ev">UDYAM</div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div>
+      <h2></h2><p>Scan for project details &amp; demo video</p>`;
+    el.querySelector('h2').textContent = p.title;
+    sheet.appendChild(el);
+  });
+}
+render();
+</script>
+</body>
+</html>

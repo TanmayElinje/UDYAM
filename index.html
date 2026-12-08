@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDYAM – Project Showcase</title>
+<script src="projects.js"></script>
+<style>
+  :root { --navy: #1f3864; --tint: #dce6f1; --line: #d5dce6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #f4f6f9; color: #1a1a1a; }
+  header { background: var(--navy); color: #fff; text-align: center; padding: 28px 16px 22px; }
+  header h1 { margin: 0; letter-spacing: 3px; font-size: 2rem; }
+  header p { margin: 4px 0 0; opacity: .9; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  article { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; scroll-margin-top: 16px; }
+  article:target { outline: 3px solid #f0a500; box-shadow: 0 0 0 6px rgba(240,165,0,.2); }
+  .video { aspect-ratio: 16 / 9; background: #111; }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .novideo { aspect-ratio: 16 / 9; background: var(--tint); display: grid; place-items: center; color: var(--navy); font-weight: 600; }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .course { align-self: flex-start; background: var(--tint); color: var(--navy); font-size: .78rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+  h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+  .members { margin: 0; color: #555; font-size: .9rem; }
+  dl { margin: 0; }
+  dt { font-weight: 700; font-size: .8rem; text-transform: uppercase; color: var(--navy); margin-top: 6px; }
+  dd { margin: 2px 0 0; }
+  .tech { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tech span { border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; font-size: .82rem; }
+  .links { margin-top: auto; padding-top: 8px; display: flex; gap: 14px; }
+  .links a { color: var(--navy); font-weight: 600; }
+  footer { text-align: center; color: #666; padding: 0 16px 30px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="t"></h1>
+  <p id="s"></p>
+</header>
+<main id="grid"></main>
+<footer>C-DAC Kharghar • Student projects from the current PG-Certified batch</footer>
+
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+
+// YouTube / Google Drive share link -> embeddable URL; anything else -> null (shown as a plain link)
+function embed(url) {
+  let m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+  if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+  m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
+  if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  return null;
+}
+
+document.getElementById('t').textContent = EVENT.title;
+document.getElementById('s').textContent = [EVENT.subtitle, EVENT.edition].filter(Boolean).join(' • ');
+
+document.getElementById('grid').innerHTML = PROJECTS.map(p => {
+  const video = safeUrl(p.video), code = safeUrl(p.code), src = video && embed(video);
+  const media = src
+    ? `<div class="video"><iframe src="${esc(src)}" title="Demo video: ${esc(p.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
+    : `<div class="novideo">${video ? 'Demo video – see link below' : 'Demo at the stall'}</div>`;
+  return `<article id="${esc(p.id)}">
+    ${media}
+    <div class="body">
+      ${p.course ? `<span class="course">${esc(p.course)}</span>` : ''}
+      <h2>${esc(p.title)}</h2>
+      ${p.members?.length ? `<p class="members">${p.members.map(esc).join(', ')}</p>` : ''}
+      <dl>
+        ${p.problem ? `<dt>Problem</dt><dd>${esc(p.problem)}</dd>` : ''}
+        ${p.solution ? `<dt>Solution</dt><dd>${esc(p.solution)}</dd>` : ''}
+        ${p.tech?.length ? `<dt>Tech Stack</dt><dd class="tech">${p.tech.map(t => `<span>${esc(t)}</span>`).join('')}</dd>` : ''}
+      </dl>
+      ${video && !src || code ? `<div class="links">
+        ${video && !src ? `<a href="${esc(video)}" target="_blank" rel="noopener">Watch demo ↗</a>` : ''}
+        ${code ? `<a href="${esc(code)}" target="_blank" rel="noopener">Code / Demo ↗</a>` : ''}
+      </div>` : ''}
+    </div>
+  </article>`;
+}).join('');
+
+// Re-scroll to the card from a stall QR (#id) once cards exist
+if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+</script>
+</body>
+</html>
