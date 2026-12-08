@@ -3,78 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UDYAM – Vote for Your Top 5</title>
+<meta name="theme-color" content="#090d1a">
+<title>UDYAM – Rank Your Top 5</title>
+<link rel="stylesheet" href="../assets/site.css">
 <script src="../projects.js"></script>
 <style>
-  :root { --navy: #1f3864; --tint: #dce6f1; --line: #d5dce6; --err: #b00020; --ok: #1b6e3a; --pick: #f0a500; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #f4f6f9; color: #1a1a1a; padding-bottom: 96px; }
-  header { background: var(--navy); color: #fff; text-align: center; padding: 22px 16px 18px; }
-  header h1 { margin: 0; letter-spacing: 3px; }
-  header p { margin: 4px 0 0; opacity: .9; }
-  main { max-width: 760px; margin: 0 auto; padding: 16px; }
-  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 14px 0; }
-  label.q { display: block; font-weight: 600; margin-bottom: 6px; }
-  input[type=text] { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; text-transform: uppercase; }
-  details summary { cursor: pointer; font-weight: 600; color: var(--navy); }
-  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .92rem; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { background: var(--tint); }
-  .card { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; cursor: pointer; }
-  .card.on { border-color: var(--pick); background: #fffaf0; }
-  .card.off { opacity: .5; cursor: not-allowed; }
-  .card input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--navy); }
-  .card h3 { margin: 0; font-size: 1.05rem; color: var(--navy); }
-  .card p { margin: 2px 0 0; font-size: .9rem; color: #444; }
-  .course { display: inline-block; background: var(--tint); color: var(--navy); font-size: .75rem; font-weight: 700; padding: 0 8px; border-radius: 999px; margin-right: 6px; }
-  .card a { font-size: .85rem; color: var(--navy); }
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px; }
-  .bar .in { max-width: 760px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
-  .count { font-weight: 700; white-space: nowrap; }
-  button { flex: 1; background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 13px 18px; font: inherit; font-weight: 600; cursor: pointer; }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  #msg { padding: 12px; border-radius: 8px; display: none; margin: 14px 0; }
-  #msg.err { display: block; background: #fdecee; color: var(--err); }
-  #msg.ok { display: block; background: #e7f5ec; color: var(--ok); font-size: 1.1rem; text-align: center; padding: 28px 16px; }
+  body { padding-bottom: 110px; }
+  .rubric { display: grid; gap: 12px; margin-top: 14px; }
+  .rub { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+  .rub b { font-size: .92rem; }
+  .rub em { font-style: normal; font-weight: 800; font-size: .85rem; color: var(--muted); }
+  .rub .bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .rub .bar i { display: block; height: 100%; width: calc(var(--w) * 1%); background: var(--grad); border-radius: inherit; }
+  .rub small { grid-column: 1 / -1; color: var(--muted); font-size: .82rem; }
+  details summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; align-items: center; gap: 10px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "+"; margin-left: auto; font-size: 1.3rem; color: var(--muted); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+
+  /* ranking slots */
+  .slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .slot { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--line-2); min-height: 54px; transition: .2s; }
+  .slot.filled { border-style: solid; border-color: var(--line); background: var(--surface-2); }
+  .slot .n { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-weight: 900; font-size: .9rem; color: var(--muted); border: 1px solid var(--line); }
+  .slot.filled .n { color: #0b0f1d; background: var(--grad); border: 0; }
+  .slot .t { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot .t.empty { color: var(--muted); font-weight: 500; font-style: italic; }
+  .slot .acts { display: flex; gap: 4px; }
+  .icon { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; font: inherit; font-weight: 800; transition: .15s; }
+  .icon:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-2); }
+  .icon:disabled { opacity: .25; cursor: default; }
+
+  /* project picker */
+  .pick { width: 100%; text-align: left; display: flex; gap: 14px; align-items: center; padding: 14px 16px; margin: 10px 0; border-radius: 16px; cursor: pointer; font: inherit; color: inherit;
+    border: 1px solid var(--line); background: var(--surface); transition: transform .15s, border-color .2s, background .2s, opacity .2s; }
+  .pick:hover:not(:disabled) { border-color: var(--line-2); background: var(--surface-2); transform: translateY(-1px); }
+  .pick:disabled { opacity: .4; cursor: not-allowed; }
+  .pick .rank { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; border: 1px dashed var(--line-2); color: var(--muted); font-size: 1.2rem; }
+  .pick.on { border-color: transparent; box-shadow: 0 0 0 1.5px var(--pink), 0 8px 30px rgba(255, 122, 156, .18); }
+  .pick.on .rank { border: 0; color: #0b0f1d; background: var(--grad); animation: pop .3s; }
+  @keyframes pop { 50% { transform: scale(1.18); } }
+  .pick h3 { margin: 0; font-size: 1.02rem; }
+  .pick p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; }
+  .pick .info { flex: 1; min-width: 0; }
+  .row { position: relative; }
+  .row .pick { padding-right: 110px; }
+  .row .details { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
+  .details { font-size: .82rem; font-weight: 700; text-decoration: none; color: var(--muted); white-space: nowrap; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); }
+  .details:hover { color: var(--text); border-color: var(--line-2); }
+
+  /* sticky submit bar */
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 12px clamp(16px, 4vw, 40px) calc(12px + env(safe-area-inset-bottom));
+    background: rgba(9, 13, 26, .78); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+  .dock .in { max-width: 760px; margin: 0 auto; display: flex; gap: 14px; align-items: center; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: .75rem; font-weight: 900;
+    border: 1px solid var(--line-2); color: var(--muted); transition: .2s; }
+  .dots i.on { border-color: transparent; color: #0b0f1d; background: var(--grad); }
+  .dock .btn { flex: 1; }
+  @media (max-width: 420px) { .dots i { width: 22px; height: 22px; } }
+
+  /* success */
+  .done { text-align: center; padding: 48px 20px; }
+  .done .tick { width: 84px; height: 84px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; font-size: 2.4rem; color: #0b0f1d; background: var(--grad);
+    box-shadow: 0 0 60px rgba(255, 122, 156, .45); animation: pop .5s; }
+  .done h2 { margin: 0 0 6px; font-size: 1.8rem; }
+  .done ol { text-align: left; display: inline-block; margin: 14px auto 22px; color: var(--muted); }
+  canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
 </style>
 </head>
 <body>
-<header>
-  <h1>UDYAM</h1>
-  <p>Exhibition Voting – choose your top 5 projects</p>
+<nav class="nav">
+  <a class="brand" href="../">UDYAM</a>
+  <div class="links"><a href="../">Showcase</a><a href="./" aria-current="page">Vote</a></div>
+</nav>
+
+<header class="hero">
+  <span class="eyebrow">Day 1 · Exhibition voting</span>
+  <h1>Rank your <span class="g">top 5</span></h1>
+  <p class="lead">Tap projects in order of preference – your first tap is your #1. Rankings are combined across all employees and the top 5 pitch on Day 2.</p>
 </header>
-<main>
-  <div id="msg" role="status" aria-live="polite"></div>
+
+<main class="wrap narrow">
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <form id="f" novalidate>
-    <section>
-      <label class="q" for="emp">Employee ID</label>
-      <input type="text" id="emp" autocomplete="off" required>
-      <p style="margin:8px 0 0;font-size:.9rem;color:#555">Each employee can vote once. Votes cannot be changed after submitting.</p>
+    <section class="panel">
+      <label class="q req" for="emp">Employee ID</label>
+      <input type="text" id="emp" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. E12345" required>
+      <p class="hint">One vote per employee ID. Your ranking can't be changed after you submit.</p>
     </section>
 
-    <section>
+    <section class="panel">
       <details>
-        <summary>How to judge – voting rubric</summary>
-        <table>
-          <thead><tr><th>Parameter</th><th>Weight</th><th>What to look for</th></tr></thead>
-          <tbody id="rubric"></tbody>
-        </table>
+        <summary><span class="badge">?</span> How to judge – voting rubric</summary>
+        <div class="rubric" id="rubric"></div>
       </details>
     </section>
 
+    <section class="panel">
+      <h2><span class="badge">★</span> Your ranking</h2>
+      <div class="slots" id="slots"></div>
+    </section>
+
+    <h2 style="margin:28px 0 4px;font-size:1rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Projects</h2>
     <div id="list"></div>
   </form>
 </main>
 
-<div class="bar" id="bar">
+<div class="dock" id="bar">
   <div class="in">
-    <span class="count" id="count"></span>
-    <button type="submit" form="f" id="submit" disabled>Submit Vote</button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <span class="sr" id="count" style="position:absolute;left:-9999px"></span>
+    <button type="submit" form="f" class="btn" id="submit" disabled>Submit ranking</button>
   </div>
 </div>
 
 <script>
 const NEEDED = 5;
+const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -84,51 +130,111 @@ $('rubric').innerHTML = [
   ['Market Potential & Impact', 25, 'Real-world need, scalability, target users'],
   ['Business/Execution Plan', 10, 'Clarity of roadmap, resource plan, revenue model'],
   ['Pitch & Team Presentation', 10, 'Communication, clarity, handling of Q&A'],
-].map(([p, w, d]) => `<tr><td>${p}</td><td>${w}</td><td>${d}</td></tr>`).join('');
+].map(([p, w, d]) => `<div class="rub"><b>${p}</b><em>${w}</em><div class="bar"><i style="--w:${w / 30 * 100}"></i></div><small>${d}</small></div>`).join('');
 
-$('list').innerHTML = PROJECTS.map(p => `
-  <label class="card">
-    <input type="checkbox" name="choice" value="${esc(p.title)}">
-    <div>
-      <h3>${esc(p.title)}</h3>
-      <p>${p.course ? `<span class="course">${esc(p.course)}</span>` : ''}${esc(p.solution || '')}</p>
-      <a href="../#${encodeURIComponent(p.id)}" target="_blank" rel="noopener">View details &amp; demo ↗</a>
-    </div>
-  </label>`).join('');
+$('list').innerHTML = PROJECTS.map((p, i) => `
+  <div class="row rise">
+    <button type="button" class="pick" data-title="${esc(p.title)}" aria-pressed="false">
+      <span class="rank">+</span>
+      <span class="info">
+        <h3>${esc(p.title)}</h3>
+        <p>${p.course ? `<span class="tag" data-course="${esc(p.course)}">${esc(p.course)}</span> ` : ''}${esc(p.solution || '')}</p>
+      </span>
+    </button>
+    <a class="details" href="../#${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Details for ${esc(p.title)}">Details ↗</a>
+  </div>`).join('');
+document.querySelectorAll('.rise').forEach((el, i) => el.style.setProperty('--i', i));
 
-const boxes = [...document.querySelectorAll('[name=choice]')];
-function update() {
-  const n = boxes.filter(b => b.checked).length;
-  boxes.forEach(b => { b.disabled = !b.checked && n >= NEEDED; b.closest('.card').className = 'card' + (b.checked ? ' on' : b.disabled ? ' off' : ''); });
-  $('count').textContent = `${n} / ${NEEDED} selected`;
-  $('submit').disabled = n !== NEEDED;
+let order = []; // titles in rank order
+const picks = [...document.querySelectorAll('.pick')];
+
+function render() {
+  picks.forEach(b => {
+    const r = order.indexOf(b.dataset.title);
+    b.classList.toggle('on', r >= 0);
+    b.setAttribute('aria-pressed', r >= 0);
+    b.querySelector('.rank').textContent = r >= 0 ? r + 1 : '+';
+    b.disabled = r < 0 && order.length >= NEEDED;
+  });
+  $('slots').innerHTML = ORD.map((o, i) => {
+    const t = order[i];
+    return `<div class="slot${t ? ' filled' : ''}"><span class="n">${i + 1}</span>
+      <span class="t${t ? '' : ' empty'}">${t ? esc(t) : o + ' choice – tap a project below'}</span>
+      ${t ? `<span class="acts">
+        <button type="button" class="icon" data-act="up" data-i="${i}" aria-label="Move ${esc(t)} up" ${i ? '' : 'disabled'}>↑</button>
+        <button type="button" class="icon" data-act="down" data-i="${i}" aria-label="Move ${esc(t)} down" ${i < order.length - 1 ? '' : 'disabled'}>↓</button>
+        <button type="button" class="icon" data-act="rm" data-i="${i}" aria-label="Remove ${esc(t)}">✕</button></span>` : ''}
+    </div>`;
+  }).join('');
+  $('dots').innerHTML = ORD.map((_, i) => `<i class="${i < order.length ? 'on' : ''}">${i + 1}</i>`).join('');
+  $('count').textContent = `${order.length} of ${NEEDED} ranked`;
+  $('submit').disabled = order.length !== NEEDED;
+  $('submit').textContent = order.length === NEEDED ? 'Submit ranking' : `Rank ${NEEDED - order.length} more`;
 }
-boxes.forEach(b => b.addEventListener('change', update));
-update();
 
-function show(kind, html) { $('msg').className = kind; $('msg').innerHTML = html; $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-// One vote per employee ID is enforced by the server, so a shared device at the venue can be reused
-function done(text) { $('f').hidden = true; $('bar').hidden = true; show('ok', text + '<br><br><a href="" style="font-size:.9rem;color:inherit">Next voter on this device</a>'); }
+picks.forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.title, r = order.indexOf(t);
+  if (r >= 0) order.splice(r, 1); else if (order.length < NEEDED) order.push(t);
+  render();
+}));
+$('slots').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const i = +btn.dataset.i, j = btn.dataset.act === 'up' ? i - 1 : i + 1;
+  if (btn.dataset.act === 'rm') order.splice(i, 1);
+  else [order[i], order[j]] = [order[j], order[i]];
+  render();
+});
+render();
+
+function show(kind, html) { $('msg').className = 'msg ' + kind; $('msg').innerHTML = html; $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.id = 'confetti'; document.body.appendChild(c);
+  const x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
+  const cols = ['#8b7bff', '#ff7a9c', '#ffc069', '#3dd6c6', '#ffffff'];
+  const ps = Array.from({ length: 140 }, () => ({ x: W / 2, y: H * .35, vx: (Math.random() - .5) * 14, vy: Math.random() * -13 - 4,
+    s: Math.random() * 7 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[Math.random() * cols.length | 0] }));
+  let t = 0;
+  (function tick() {
+    x.clearRect(0, 0, W, H);
+    ps.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - t / 160); x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++t < 160) requestAnimationFrame(tick); else c.remove();
+  })();
+}
+
+function done(name, ranking) {
+  $('f').hidden = true; $('bar').hidden = true; $('msg').className = 'msg';
+  document.querySelector('.hero').hidden = true;
+  const box = document.createElement('section');
+  box.className = 'panel done';
+  box.innerHTML = `<div class="tick">✓</div><h2>Thank you${name ? ', ' + esc(name) : ''}!</h2>
+    <p style="color:var(--muted);margin:0">Your ranking has been recorded.</p>
+    <ol>${ranking.map(t => `<li>${esc(t)}</li>`).join('')}</ol><br>
+    <a class="btn" href="">Next voter on this device</a>`;
+  document.querySelector('main').appendChild(box);
+  scrollTo({ top: 0 }); confetti();
+}
 
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const employeeId = $('emp').value.trim().toUpperCase();
-  const choices = boxes.filter(b => b.checked).map(b => b.value);
   if (!employeeId) { $('emp').focus(); return show('err', 'Please enter your employee ID.'); }
-  if (choices.length !== NEEDED) return show('err', `Please select exactly ${NEEDED} projects.`);
-  if (!confirm(`Submit your vote for:\n\n• ${choices.join('\n• ')}\n\nVotes cannot be changed afterwards.`)) return;
+  if (order.length !== NEEDED) return show('err', `Please rank exactly ${NEEDED} projects.`);
+  if (!confirm(`Submit your ranking?\n\n${order.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\nThis can't be changed afterwards.`)) return;
 
   $('submit').disabled = true; $('submit').textContent = 'Submitting…';
   let out;
   try {
-    const res = await fetch(EVENT.endpoint, { method: 'POST', body: JSON.stringify({ type: 'vote', employeeId, choices }) });
+    const res = await fetch(EVENT.endpoint, { method: 'POST', body: JSON.stringify({ type: 'vote', employeeId, choices: order }) });
     out = await res.json();
   } catch (_) {
-    $('submit').textContent = 'Submit Vote'; update();
-    return show('err', 'Could not reach the server. Your selection is still here – check your connection and try again.');
+    render();
+    return show('err', 'Could not reach the server. Your ranking is still here – check your connection and try again.');
   }
-  if (!out.ok) { $('submit').textContent = 'Submit Vote'; update(); return show('err', esc(out.error || 'Vote failed. Please try again.')); }
-  done(`<b>Thank you${out.name ? ', ' + esc(out.name) : ''}!</b><br>Your vote has been recorded.`);
+  if (!out.ok) { render(); return show('err', esc(out.error || 'Vote failed. Please try again.')); }
+  done(out.name, order);
 });
 </script>
 </body>

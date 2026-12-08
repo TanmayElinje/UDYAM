@@ -4,8 +4,8 @@
  *
  * Tabs (created by setup()):
  *   Employees      – allowed employee IDs (col A) and names (col B). Empty = any ID accepted.
- *   Votes          – one row per employee; each ID can vote once.
- *   Results        – live vote count per project (formula).
+ *   Votes          – one row per employee: Rank 1 … Rank 5; each ID can vote once.
+ *   Results        – live ranking: points (1st = 5 … 5th = 1), ties broken by number of 1st-place votes.
  *   Panel Feedback – one row per panelist per project; re-submitting updates the row.
  *
  * Script properties (Project Settings -> Script properties), kept out of code because the repo is public:
@@ -31,7 +31,7 @@ const FEEDBACK_COLUMNS = [
   ['Other comments', 'comments'],
 ];
 const FEEDBACK_REQUIRED = ['panelist', 'project', 'impressed', 'improve', 'recommendation'];
-const VOTE_HEADERS = ['Timestamp', 'Employee ID', 'Name', ...Array.from({ length: VOTES_PER_EMPLOYEE }, (_, i) => 'Choice ' + (i + 1))];
+const VOTE_HEADERS = ['Timestamp', 'Employee ID', 'Name', ...Array.from({ length: VOTES_PER_EMPLOYEE }, (_, i) => 'Rank ' + (i + 1))];
 
 /** Run once from the editor after pasting this code: creates all tabs. */
 function setup() {
@@ -64,7 +64,7 @@ function vote(d) {
 
   const choices = (Array.isArray(d.choices) ? d.choices : []).map(c => String(c).trim().slice(0, 200)).filter(Boolean);
   if (choices.length !== VOTES_PER_EMPLOYEE || new Set(choices).size !== VOTES_PER_EMPLOYEE)
-    return { ok: false, error: `Please select exactly ${VOTES_PER_EMPLOYEE} different projects.` };
+    return { ok: false, error: `Please rank exactly ${VOTES_PER_EMPLOYEE} different projects.` };
 
   // Allowlist: if the Employees tab has IDs, only those may vote
   const emp = tab('Employees', ['Employee ID', 'Name']).getDataRange().getValues().slice(1)
@@ -89,13 +89,18 @@ function votesTab() {
   const ss = sh.getParent();
   if (!ss.getSheetByName('Results')) {
     const r = ss.insertSheet('Results');
-    r.getRange('A1').setValue('Live vote count – top 5 advance to Pitch Day').setFontWeight('bold');
-    const last = String.fromCharCode(67 + VOTES_PER_EMPLOYEE); // D.. → H for 5 choices
-    r.getRange('A3').setFormula(
-      `=IFERROR(QUERY(FLATTEN(Votes!D2:${last}), "select Col1, count(Col1) where Col1 is not null ` +
-      `group by Col1 order by count(Col1) desc label Col1 'Project', count(Col1) 'Votes'", 0), "No votes yet")`);
-    r.getRange('D3').setValue('Total voters');
-    r.getRange('E3').setFormula('=COUNTA(Votes!B2:B)');
+    const n = VOTES_PER_EMPLOYEE;
+    const col = i => String.fromCharCode(68 + i); // rank columns start at D
+    // points: rank 1 = n points … rank n = 1 point
+    const points = Array.from({ length: n }, (_, i) => `${n - i}*COUNTIF(Votes!${col(i)}2:${col(i)},x)`).join('+');
+    r.getRange('A1').setValue(`Live ranking – points: 1st = ${n} … ${ORD(n)} = 1; ties broken by 1st-place votes. Top 5 advance to Pitch Day.`).setFontWeight('bold');
+    r.getRange('A3:D3').setValues([['Position', 'Project', 'Points', '1st-place votes']]).setFontWeight('bold');
+    r.getRange('B4').setFormula(
+      `=IFERROR(LET(all, FLATTEN(Votes!D2:${col(n - 1)}), p, UNIQUE(FILTER(all, all<>"")), ` +
+      `SORT(HSTACK(p, MAP(p, LAMBDA(x, ${points})), MAP(p, LAMBDA(x, COUNTIF(Votes!D2:D, x)))), 2, FALSE, 3, FALSE)), "No votes yet")`);
+    r.getRange('A4').setFormula('=IF(B4="No votes yet", "", SEQUENCE(COUNTA(B4:B)))');
+    r.getRange('F3').setValue('Total voters').setFontWeight('bold');
+    r.getRange('G3').setFormula('=COUNTA(Votes!B2:B)');
   }
   return sh;
 }
@@ -118,6 +123,8 @@ function feedback(d) {
 }
 
 // ---------- helpers ----------
+function ORD(k) { return k + (['th', 'st', 'nd', 'rd'][k % 100 > 10 && k % 100 < 14 ? 0 : k % 10] || 'th'); }
+
 function tab(name, headers) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(name) || ss.insertSheet(name);

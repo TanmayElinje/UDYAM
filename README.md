@@ -6,14 +6,15 @@ This repo holds the web pages for UDYAM, the C-DAC Kharghar student project pitc
 |---|---|---|
 | Project Showcase | `https://<user>.github.io/<repo>/` | Everyone; the stall QR codes open it |
 | Stall QR codes (print) | `…/qr.html` | Organisers, before Day 1 |
-| Exhibition Voting | `…/voting/` | C-DAC employees on Day 1 (employee ID, one vote each) |
+| Exhibition Voting | `…/voting/` | C-DAC employees on Day 1: rank their top 5 (employee ID, one vote each) |
 | Panel Feedback | `…/feedback/` | Panelists on Day 2 (needs the event PIN) |
 
 ```
 index.html          Showcase page
 qr.html             Printable stall QR codes
 projects.js         Settings + project data: the ONLY file to edit for content
-voting/index.html   Day 1 vote: pick exactly 5 projects
+voting/index.html   Day 1 vote: rank exactly 5 projects, 1st to 5th
+assets/site.css     Shared design (dark theme)
 feedback/index.html Day 2 Panel Evaluation & Industry Engagement form
 apps-script/Code.gs Backend for voting + feedback (runs in Google Apps Script, not on Pages)
 ```
@@ -42,12 +43,13 @@ Paste all eligible employee IDs into the **Employees** tab, with IDs in column A
 2. Fill in `projects.js` with one block per team and delete the sample blocks. Commit and push. The showcase and the voting page both read from this list.
 3. Check every card and video on a phone.
 4. Open `…/qr.html` on the live site, print it, and put one label at each stall. Scan each label to confirm it opens the right card.
-5. Cast one test vote with your own ID, check that it appears in **Votes** and **Results**, then delete that row from **Votes**.
+5. Cast one test vote with your own ID and check that it appears in **Votes** (as Rank 1–5) and in **Results**. Then delete that row from **Votes**.
 
 **Day 1 – Exhibition (12 PM – 4 PM)**
 - Share the `…/voting/` link, or a QR code for it, at the venue.
 - At 4 PM, add the script property `VOTING_CLOSED` = `true`. Any vote sent after that is rejected.
-- The **Results** tab shows the vote count per project and the total number of voters. The top 5 go to Pitch Day.
+- The **Results** tab ranks projects by **points**: each employee's 1st choice gets 5 points, 2nd gets 4, and so on down to 1 point for 5th. Ties are broken by the number of 1st-place votes. It also shows the total number of voters. The top 5 go to Pitch Day.
+- The QR sheet also prints a large **"Vote for your top 5"** poster that links to the voting page. Put it up at the venue.
 
 **After Day 1 voting**
 - In `projects.js`, set `finalist: true` for the 5 Pitch Day teams. Commit and push. The feedback form's project list updates automatically.

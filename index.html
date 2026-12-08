@@ -3,46 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d1a">
 <title>UDYAM – Project Showcase</title>
+<link rel="stylesheet" href="assets/site.css">
 <script src="projects.js"></script>
 <style>
-  :root { --navy: #1f3864; --tint: #dce6f1; --line: #d5dce6; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #f4f6f9; color: #1a1a1a; }
-  header { background: var(--navy); color: #fff; text-align: center; padding: 28px 16px 22px; }
-  header h1 { margin: 0; letter-spacing: 3px; font-size: 2rem; }
-  header p { margin: 4px 0 0; opacity: .9; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
-  article { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; scroll-margin-top: 16px; }
-  article:target { outline: 3px solid #f0a500; box-shadow: 0 0 0 6px rgba(240,165,0,.2); }
-  .video { aspect-ratio: 16 / 9; background: #111; }
-  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
-  .novideo { aspect-ratio: 16 / 9; background: var(--tint); display: grid; place-items: center; color: var(--navy); font-weight: 600; }
-  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-  .course { align-self: flex-start; background: var(--tint); color: var(--navy); font-size: .78rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
-  h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
-  .members { margin: 0; color: #555; font-size: .9rem; }
-  dl { margin: 0; }
-  dt { font-weight: 700; font-size: .8rem; text-transform: uppercase; color: var(--navy); margin-top: 6px; }
-  dd { margin: 2px 0 0; }
-  .tech { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .tech span { border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; font-size: .82rem; }
-  .links { margin-top: auto; padding-top: 8px; display: flex; gap: 14px; }
-  .links a { color: var(--navy); font-weight: 600; }
-  footer { text-align: center; color: #666; padding: 0 16px 30px; font-size: .9rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .stat { padding: 12px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 120px; }
+  .stat b { display: block; font-size: 1.6rem; line-height: 1.1; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat span { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .filters { margin: 8px 0 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
+  .proj { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
+    backdrop-filter: blur(10px); transition: transform .25s, border-color .25s, box-shadow .25s; scroll-margin-top: 90px; }
+  .proj:hover { transform: translateY(-4px); border-color: var(--line-2); box-shadow: var(--shadow); }
+  .proj:target { border-color: transparent; box-shadow: 0 0 0 2px var(--pink), 0 0 40px rgba(255, 122, 156, .35); }
+  .proj:target::after { content: "You're at this stall"; position: absolute; top: 12px; right: 12px; z-index: 2; font-size: .72rem; font-weight: 800; letter-spacing: .05em;
+    color: #0b0f1d; background: var(--grad); padding: 5px 10px; border-radius: 999px; }
+  .proj[hidden] { display: none; }
+  .media { aspect-ratio: 16 / 9; background: #05070f; }
+  .media iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .placeholder { aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--muted); font-weight: 700;
+    background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--c, var(--violet)) 35%, transparent), transparent 60%),
+                radial-gradient(circle at 80% 90%, rgba(255, 122, 156, .22), transparent 55%), #0e1326; }
+  .placeholder .mono { font-size: 2.6rem; font-weight: 900; letter-spacing: -.02em; color: var(--text); opacity: .9; }
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .proj h3 { margin: 2px 0 0; font-size: 1.22rem; line-height: 1.25; letter-spacing: -.01em; }
+  .members { margin: 0; color: var(--muted); font-size: .88rem; }
+  .kv { display: grid; gap: 8px; margin: 4px 0 0; }
+  .kv dt { font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .kv dd { margin: 2px 0 0; font-size: .95rem; }
+  .tech { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tech span { font-size: .78rem; padding: 3px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
+  .links { margin-top: auto; padding-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .links a { text-decoration: none; font-weight: 700; font-size: .88rem; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line-2); transition: .2s; }
+  .links a:hover { background: var(--surface-2); }
+  .cta { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .cta p { margin: 0; color: var(--muted); }
+  .cta b { color: var(--text); }
 </style>
 </head>
 <body>
-<header>
-  <h1 id="t"></h1>
-  <p id="s"></p>
+<nav class="nav">
+  <a class="brand" href="./">UDYAM</a>
+  <div class="links"><a href="./" aria-current="page">Showcase</a><a href="voting/">Vote</a></div>
+</nav>
+
+<header class="hero">
+  <span class="eyebrow" id="eyebrow">C-DAC Kharghar · PG-Certified Projects</span>
+  <h1><span class="g" id="t">UDYAM</span><br><span id="s">Project Showcase</span></h1>
+  <p class="lead">Student ideas built to become products. Explore every project, watch the demos, and back the ones you believe in.</p>
+  <div class="stats" id="stats"></div>
 </header>
-<main id="grid"></main>
-<footer>C-DAC Kharghar • Student projects from the current PG-Certified batch</footer>
+
+<main class="wrap">
+  <div class="chips filters" id="filters" role="radiogroup" aria-label="Filter by course"></div>
+  <div class="grid" id="grid"></div>
+  <section class="panel cta">
+    <p><b>C-DAC employee?</b> Pick your top 5 projects – the five with the most votes pitch to the expert panel.</p>
+    <a class="btn" href="voting/">Cast your vote →</a>
+  </section>
+</main>
+<footer class="foot">UDYAM · C-DAC Kharghar · Projects from the current PG-Certified batch</footer>
 
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+const initials = t => String(t).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 // YouTube / Google Drive share link -> embeddable URL; anything else -> null (shown as a plain link)
 function embed(url) {
@@ -54,34 +82,53 @@ function embed(url) {
 }
 
 document.getElementById('t').textContent = EVENT.title;
-document.getElementById('s').textContent = [EVENT.subtitle, EVENT.edition].filter(Boolean).join(' • ');
+document.getElementById('s').textContent = EVENT.subtitle;
+if (EVENT.edition) document.getElementById('eyebrow').textContent = EVENT.edition;
 
-document.getElementById('grid').innerHTML = PROJECTS.map(p => {
+const courses = [...new Set(PROJECTS.map(p => p.course).filter(Boolean))];
+document.getElementById('stats').innerHTML = [
+  [PROJECTS.length, 'Projects'],
+  [courses.length, courses.length === 1 ? 'Course' : 'Courses'],
+  [PROJECTS.filter(p => safeUrl(p.video)).length, 'Demo videos'],
+].filter(([n]) => n > 0).map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+
+document.getElementById('grid').innerHTML = PROJECTS.map((p, i) => {
   const video = safeUrl(p.video), code = safeUrl(p.code), src = video && embed(video);
   const media = src
-    ? `<div class="video"><iframe src="${esc(src)}" title="Demo video: ${esc(p.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
-    : `<div class="novideo">${video ? 'Demo video – see link below' : 'Demo at the stall'}</div>`;
-  return `<article id="${esc(p.id)}">
+    ? `<div class="media"><iframe src="${esc(src)}" title="Demo video: ${esc(p.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
+    : `<div class="placeholder"><div><div class="mono">${esc(initials(p.title))}</div>${video ? 'Demo video – link below' : 'Live demo at the stall'}</div></div>`;
+  return `<article class="proj rise" id="${esc(p.id)}" data-course="${esc(p.course || '')}" style="--i:${i}">
     ${media}
     <div class="body">
-      ${p.course ? `<span class="course">${esc(p.course)}</span>` : ''}
-      <h2>${esc(p.title)}</h2>
-      ${p.members?.length ? `<p class="members">${p.members.map(esc).join(', ')}</p>` : ''}
-      <dl>
-        ${p.problem ? `<dt>Problem</dt><dd>${esc(p.problem)}</dd>` : ''}
-        ${p.solution ? `<dt>Solution</dt><dd>${esc(p.solution)}</dd>` : ''}
-        ${p.tech?.length ? `<dt>Tech Stack</dt><dd class="tech">${p.tech.map(t => `<span>${esc(t)}</span>`).join('')}</dd>` : ''}
+      ${p.course ? `<div><span class="tag">${esc(p.course)}</span></div>` : ''}
+      <h3>${esc(p.title)}</h3>
+      ${p.members?.length ? `<p class="members">${p.members.map(esc).join(' · ')}</p>` : ''}
+      <dl class="kv">
+        ${p.problem ? `<div><dt>Problem</dt><dd>${esc(p.problem)}</dd></div>` : ''}
+        ${p.solution ? `<div><dt>Solution</dt><dd>${esc(p.solution)}</dd></div>` : ''}
+        ${p.tech?.length ? `<div><dt>Tech stack</dt><dd class="tech">${p.tech.map(t => `<span>${esc(t)}</span>`).join('')}</dd></div>` : ''}
       </dl>
       ${video && !src || code ? `<div class="links">
-        ${video && !src ? `<a href="${esc(video)}" target="_blank" rel="noopener">Watch demo ↗</a>` : ''}
-        ${code ? `<a href="${esc(code)}" target="_blank" rel="noopener">Code / Demo ↗</a>` : ''}
+        ${video && !src ? `<a href="${esc(video)}" target="_blank" rel="noopener">▶ Watch demo</a>` : ''}
+        ${code ? `<a href="${esc(code)}" target="_blank" rel="noopener">{ } Code / Demo ↗</a>` : ''}
       </div>` : ''}
     </div>
   </article>`;
 }).join('');
 
+// Course filter chips (only when there is more than one course)
+if (courses.length > 1) {
+  const f = document.getElementById('filters');
+  f.innerHTML = ['All', ...courses].map((c, i) =>
+    `<label class="chip"><input type="radio" name="course" value="${esc(c)}"${i ? '' : ' checked'}>${esc(c)}</label>`).join('');
+  f.addEventListener('change', e => {
+    const c = e.target.value;
+    document.querySelectorAll('.proj').forEach(a => a.hidden = c !== 'All' && a.dataset.course !== c);
+  });
+}
+
 // Re-scroll to the card from a stall QR (#id) once cards exist
-if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: 'center' });
 </script>
 </body>
 </html>

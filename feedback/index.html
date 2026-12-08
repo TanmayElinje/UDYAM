@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d1a">
+<meta name="robots" content="noindex">
 <title>UDYAM – Panel Evaluation & Industry Engagement</title>
+<link rel="stylesheet" href="../assets/site.css">
 <script src="../projects.js"></script>
 <script>
   // Endpoint and finalists both come from ../projects.js
@@ -13,54 +16,48 @@
   };
 </script>
 <style>
-  :root { --navy: #1f3864; --tint: #dce6f1; --line: #c9d3df; --err: #b00020; --ok: #1b6e3a; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #f4f6f9; color: #1a1a1a; }
-  main { max-width: 760px; margin: 0 auto; padding: 16px; }
-  header { text-align: center; padding: 20px 0 8px; }
-  header h1 { margin: 0; color: var(--navy); letter-spacing: 2px; }
-  header p { margin: 4px 0 0; font-weight: 600; }
-  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 14px 0; }
-  h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--navy); text-transform: uppercase; }
-  label.q { display: block; font-weight: 600; margin: 12px 0 6px; }
-  label.q:first-of-type { margin-top: 0; }
-  .req::after { content: " *"; color: var(--err); }
-  input[type=text], input[type=password], select, textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-  textarea { min-height: 90px; resize: vertical; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
-  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
-  .opt { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-weight: normal; }
-  .opt input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
-  .row { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  button { background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 14px 20px; font: inherit; font-weight: 600; width: 100%; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: wait; }
-  #msg { margin: 12px 0; padding: 12px; border-radius: 8px; display: none; }
-  #msg.err { display: block; background: #fdecee; color: var(--err); }
-  #msg.ok { display: block; background: #e7f5ec; color: var(--ok); }
-  footer { text-align: center; font-style: italic; color: #555; padding: 8px 0 32px; }
-  .hint { font-size: .85rem; color: #555; }
+  .progress { display: flex; gap: 6px; margin-top: 18px; flex-wrap: wrap; }
+  .progress span { font-size: .78rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .progress span.done { color: #0b0f1d; border-color: transparent; background: var(--grad); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
+  .chips.stack .chip { border-radius: 14px; }
+  .thanks { text-align: center; color: var(--muted); font-style: italic; margin: 22px 0 0; }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>UDYAM</h1>
-    <p>Panel Evaluation &amp; Industry Engagement Form</p>
-  </header>
+<nav class="nav">
+  <a class="brand" href="../">UDYAM</a>
+  <div class="links"><a href="./" aria-current="page">Panel feedback</a></div>
+</nav>
 
+<header class="hero">
+  <span class="eyebrow">Day 2 · Expert panel</span>
+  <h1>Panel <span class="g">Evaluation</span></h1>
+  <p class="lead">Industry Engagement Form – one submission per project. Your feedback goes straight to the team.</p>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main class="wrap narrow">
   <form id="f" novalidate>
-    <section>
-      <label class="q req" for="panelist">Panelist Name</label>
-      <input type="text" id="panelist" name="panelist" autocomplete="name" required>
-      <label class="q req" for="project">Project Title</label>
+    <section class="panel rise" style="--i:0">
+      <div class="two">
+        <div>
+          <label class="q req" for="panelist">Panelist name</label>
+          <input type="text" id="panelist" name="panelist" autocomplete="name" required>
+        </div>
+        <div>
+          <label class="q req" for="pin">Event PIN</label>
+          <input type="password" id="pin" name="pin" autocomplete="off" required>
+        </div>
+      </div>
+      <label class="q req" for="project">Project</label>
       <select id="project" name="project" required></select>
       <div class="hint" id="doneHint"></div>
-      <label class="q req" for="pin">Event PIN</label>
-      <input type="password" id="pin" name="pin" autocomplete="off" required>
     </section>
 
-    <section>
-      <h2>A. Panel Member's Observations</h2>
+    <section class="panel rise" style="--i:1">
+      <h2><span class="badge">A</span> Panel member's observations</h2>
       <label class="q req" for="impressed">What impressed you most about this project?</label>
       <textarea id="impressed" name="impressed" required></textarea>
       <label class="q req" for="improve">What should the students improve or develop further?</label>
@@ -69,44 +66,45 @@
       <textarea id="direction" name="direction"></textarea>
     </section>
 
-    <section>
-      <h2>B. Industry Engagement / Opportunity</h2>
+    <section class="panel rise" style="--i:2">
+      <h2><span class="badge">B</span> Industry engagement / opportunity</h2>
       <label class="q">Would you be interested in engaging with this project/team?</label>
-      <div class="grid" id="engagement"></div>
-      <input type="text" id="engagementOther" name="engagementOther" placeholder="Other (please specify)" style="margin-top:8px">
-      <label class="q">Level of Interest</label>
-      <div class="row" id="interest"></div>
-      <label class="q" for="contact">If you would like to connect with the team after UDYAM, please share your preferred contact / next step</label>
-      <textarea id="contact" name="contact"></textarea>
+      <div class="chips stack" id="engagement"></div>
+      <input type="text" id="engagementOther" name="engagementOther" placeholder="Other – please specify" style="margin-top:10px">
+      <label class="q">Level of interest</label>
+      <div class="chips" id="interest"></div>
+      <label class="q" for="contact">If you'd like to connect with the team after UDYAM, share your preferred contact / next step</label>
+      <textarea id="contact" name="contact" style="min-height:70px"></textarea>
     </section>
 
-    <section>
-      <h2>C. Final Recommendation</h2>
-      <label class="q req">Overall Recommendation</label>
-      <div class="row" id="recommendation"></div>
+    <section class="panel rise" style="--i:3">
+      <h2><span class="badge">C</span> Final recommendation</h2>
+      <label class="q req">Overall recommendation</label>
+      <div class="chips" id="recommendation"></div>
     </section>
 
-    <section>
-      <h2>D. Any Other Comments / Feedback</h2>
+    <section class="panel rise" style="--i:4">
+      <h2><span class="badge">D</span> Any other comments / feedback</h2>
       <textarea id="comments" name="comments" aria-label="Any other comments or feedback"></textarea>
     </section>
 
-    <div id="msg" role="status" aria-live="polite"></div>
-    <button type="submit" id="submit">Submit Feedback</button>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    <button type="submit" class="btn block" id="submit">Submit feedback</button>
+    <p class="thanks">Thank you for sharing your industry perspective and helping our students take their ideas forward.</p>
   </form>
-
-  <footer>Thank you for sharing your industry perspective and helping our students take their ideas forward.</footer>
 </main>
+<footer class="foot">UDYAM · C-DAC Kharghar</footer>
 
 <script>
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ENGAGEMENT = ['Mentorship / Guidance', 'Technical Support', 'Business / Domain Guidance', 'Incubation / Startup Support',
   'Industry Pilot / Proof of Concept', 'Further Development Collaboration', 'Explore taking the project forward with the students'];
 const INTEREST = ['Interested', 'Highly Interested', 'Would like to discuss further'];
 const RECOMMENDATION = ['Strongly Recommend', 'Recommend', 'Consider for Further Development', 'No Further Action at Present'];
 
 const opts = (el, name, type, list) => el.innerHTML = list.map(v =>
-  `<label class="opt"><input type="${type}" name="${name}" value="${v}"><span>${v}</span></label>`).join('');
+  `<label class="chip"><input type="${type}" name="${name}" value="${esc(v)}">${esc(v)}</label>`).join('');
 opts($('engagement'), 'engagement', 'checkbox', ENGAGEMENT);
 opts($('interest'), 'interest', 'radio', INTEREST);
 opts($('recommendation'), 'recommendation', 'radio', RECOMMENDATION);
@@ -117,14 +115,15 @@ $('panelist').value = localStorage.getItem('udyam.panelist') || '';
 $('pin').value = localStorage.getItem('udyam.pin') || '';
 function fillProjects(selected) {
   $('project').innerHTML = '<option value="">Select project…</option>' + CONFIG.projects.map(p =>
-    `<option value="${p}">${done.includes(p) ? '✓ ' : ''}${p}</option>`).join('');
+    `<option value="${esc(p)}">${done.includes(p) ? '✓ ' : ''}${esc(p)}</option>`).join('');
   $('project').value = selected || '';
-  $('doneHint').textContent = done.length ? `Submitted from this device: ${done.length} of ${CONFIG.projects.length}. Re-submitting a project updates your earlier response.` : '';
+  $('doneHint').textContent = done.length ? 'Re-submitting a project updates your earlier response.' : '';
+  $('progress').innerHTML = CONFIG.projects.map(p => `<span class="${done.includes(p) ? 'done' : ''}">${done.includes(p) ? '✓ ' : ''}${esc(p)}</span>`).join('');
 }
 fillProjects();
 if (!CONFIG.projects.length) show('err', 'No finalists set yet: mark the Pitch Day teams with finalist: true in projects.js.');
 
-function show(kind, text) { $('msg').className = kind; $('msg').textContent = text; $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function show(kind, text) { $('msg').className = 'msg ' + kind; $('msg').textContent = text; $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
@@ -140,13 +139,12 @@ $('f').addEventListener('submit', async e => {
     recommendation: (f.querySelector('[name=recommendation]:checked') || {}).value || '',
     comments: f.comments.value.trim(),
   };
-  const missing = [['panelist', 'Panelist Name'], ['project', 'Project Title'], ['pin', 'Event PIN'], ['impressed', 'What impressed you most'],
-    ['improve', 'What to improve'], ['recommendation', 'Overall Recommendation']].filter(([k]) => !data[k]).map(([, l]) => l);
+  const missing = [['panelist', 'Panelist name'], ['project', 'Project'], ['pin', 'Event PIN'], ['impressed', 'What impressed you most'],
+    ['improve', 'What to improve'], ['recommendation', 'Overall recommendation']].filter(([k]) => !data[k]).map(([, l]) => l);
   if (missing.length) return show('err', 'Please fill: ' + missing.join(', '));
 
   $('submit').disabled = true; $('submit').textContent = 'Submitting…';
   try {
-    // text/plain body = "simple" request, so no CORS preflight against Apps Script
     let out;
     try {
       const res = await fetch(CONFIG.endpoint, { method: 'POST', body: JSON.stringify(data) });
@@ -158,12 +156,11 @@ $('f').addEventListener('submit', async e => {
     if (!done.includes(data.project)) done.push(data.project);
     localStorage.setItem('udyam.done', JSON.stringify(done));
     f.reset(); $('panelist').value = data.panelist; $('pin').value = data.pin; fillProjects();
-if (!CONFIG.projects.length) show('err', 'No finalists set yet: mark the Pitch Day teams with finalist: true in projects.js.');
     show('ok', `${out.updated ? 'Updated' : 'Saved'} feedback for "${data.project}". Thank you! Select the next project to continue.`);
   } catch (err) {
     show('err', 'Could not reach the server. Your answers are still on the page – check your connection and try again, or use the printed form.');
   } finally {
-    $('submit').disabled = false; $('submit').textContent = 'Submit Feedback';
+    $('submit').disabled = false; $('submit').textContent = 'Submit feedback';
   }
 });
 </script>

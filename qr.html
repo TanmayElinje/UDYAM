@@ -12,11 +12,18 @@
   .bar input { flex: 1; min-width: 280px; padding: 6px 8px; font: inherit; }
   .bar button { padding: 7px 16px; font: inherit; cursor: pointer; }
   .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; padding: 10mm; }
-  .label { border: 2px dashed #9aa7b8; border-radius: 10px; padding: 8mm 6mm; text-align: center; break-inside: avoid; }
-  .label .ev { font-weight: 800; letter-spacing: 3px; color: #1f3864; font-size: 20pt; }
-  .label .qr svg { width: 58mm; height: 58mm; }
-  .label h2 { margin: 2mm 0 1mm; font-size: 14pt; color: #1f3864; }
-  .label p { margin: 0; font-size: 10pt; color: #444; }
+  .label { position: relative; overflow: hidden; border: 1.5px solid #d9dce8; border-radius: 16px; padding: 9mm 6mm 7mm; text-align: center; break-inside: avoid;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .label::before { content: ""; position: absolute; inset: 0 0 auto; height: 3.5mm; background: linear-gradient(120deg, #8b7bff, #ff7a9c 55%, #ffc069); }
+  .label .ev { font-weight: 900; letter-spacing: .3em; font-size: 20pt; color: #6b5cf0; }
+  .label .qr { display: inline-block; padding: 3mm; margin: 3mm 0 1mm; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1.5px #ece9ff; }
+  .label .qr svg { width: 56mm; height: 56mm; display: block; }
+  .label h2 { margin: 2mm 0 1mm; font-size: 14pt; color: #111528; }
+  .label p { margin: 0; font-size: 10pt; color: #5a6075; }
+  .label.vote { grid-column: 1 / -1; background: #0f1326; color: #fff; }
+  .label.vote h2 { color: #fff; font-size: 22pt; }
+  .label.vote p { color: #c9cde0; font-size: 12pt; }
+  .label.vote .ev { color: #ffc069; }
   .err { color: #b00020; padding: 16px; }
   @media print { .bar { display: none; } .sheet { padding: 0; } }
 </style>
@@ -39,16 +46,18 @@ function render() {
   const sheet = document.getElementById('sheet');
   if (typeof qrcode === 'undefined') { sheet.innerHTML = '<p class="err">QR library could not load – check the internet connection.</p>'; return; }
   sheet.innerHTML = '';
-  PROJECTS.forEach(p => {
-    const url = new URL('#' + encodeURIComponent(p.id), base).href;
+  const label = (url, title, sub, cls = '') => {
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     const el = document.createElement('div');
-    el.className = 'label';
-    el.innerHTML = `<div class="ev">UDYAM</div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div>
-      <h2></h2><p>Scan for project details &amp; demo video</p>`;
-    el.querySelector('h2').textContent = p.title;
+    el.className = 'label ' + cls;
+    el.innerHTML = `<div class="ev">UDYAM</div><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div><h2></h2><p></p>`;
+    el.querySelector('h2').textContent = title;
+    el.querySelector('p').textContent = sub;
     sheet.appendChild(el);
-  });
+  };
+  // Venue poster for Day 1 voting, then one label per stall
+  label(new URL('voting/', base).href, 'Vote for your top 5', 'C-DAC employees: scan to rank your favourite projects (employee ID required)', 'vote');
+  PROJECTS.forEach(p => label(new URL('#' + encodeURIComponent(p.id), base).href, p.title, 'Scan for project details & demo video'));
 }
 render();
 </script>
