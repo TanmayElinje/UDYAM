@@ -87,8 +87,8 @@ function votesTab() {
     r.getRange('A1').setValue('Live ranking – ordered by number of 1st-place votes, then 2nd-place, and so on. Top 5 advance to Pitch Day.').setFontWeight('bold');
     r.getRange(3, 1, 1, n + 3).setValues([['Position', 'Project', ...ranks.map(i => ORD(i + 1)), 'Times ranked']]).setFontWeight('bold');
     r.getRange('B4').setFormula(
-      `=IFERROR(LET(all, FLATTEN(Votes!D2:${col(n - 1)}), p, UNIQUE(FILTER(all, all<>"")), ` +
-      `SORT(HSTACK(p, ${counts}, MAP(p, LAMBDA(x, COUNTIF(Votes!D2:${col(n - 1)}, x)))), ${sortBy})), "No votes yet")`);
+      `=IFERROR(LET(all, FLATTEN(Votes!${col(0)}2:${col(n - 1)}), p, UNIQUE(FILTER(all, all<>"")), ` +
+      `SORT(HSTACK(p, ${counts}, MAP(p, LAMBDA(x, COUNTIF(Votes!${col(0)}2:${col(n - 1)}, x)))), ${sortBy})), "No votes yet")`);
     r.getRange('A4').setFormula('=IF(B4="No votes yet", "", SEQUENCE(COUNTA(B4:B)))');
     r.getRange(3, n + 5).setValue('Total voters').setFontWeight('bold');
     r.getRange(3, n + 6).setFormula('=COUNTA(Votes!B2:B)');
