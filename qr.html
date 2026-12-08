@@ -26,7 +26,8 @@
   .label.vote p { color: #c9cde0; font-size: 12pt; }
   .label.vote .ev { color: #ffc069; }
   .err { color: #b00020; padding: 16px; }
-  @media print { .bar { display: none; } .sheet { padding: 0; } }
+  .note { grid-column: 1 / -1; padding: 14px 16px; border-radius: 12px; background: #fff7e6; border: 1px solid #ffd591; color: #7a4b00; }
+  @media print { .bar, .note { display: none !important; } .sheet { padding: 0; } }
 </style>
 </head>
 <body>
@@ -59,6 +60,8 @@ function render() {
   // Venue poster for Day 1 voting, then one label per stall
   label(new URL('voting/', base).href, 'Vote for your top 5', 'C-DAC employees: scan to rank your favourite projects (employee ID required)', 'vote');
   PROJECTS.forEach(p => label(new URL('#' + encodeURIComponent(p.id), base).href, p.title, 'Scan for project details & demo video'));
+  if (!PROJECTS.length) sheet.insertAdjacentHTML('beforeend',
+    '<p class="note"><b>No teams yet.</b> Add the teams under <b>Teams</b> on the Admin page, then reload this page – one QR label per team will appear here, each opening that team’s card on the showcase.</p>');
 }
 let PROJECTS = [];
 apiGet().then(site => { PROJECTS = site.projects; render(); }, err => loadError(document.getElementById('sheet'), err));
