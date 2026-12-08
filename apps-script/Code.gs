@@ -3,8 +3,7 @@
  * Google Apps Script bound to one Google Sheet. One deployment serves both pages.
  *
  * Tabs (created by setup()):
- *   Employees      – allowed employee IDs (col A) and names (col B). Empty = any ID accepted.
- *   Votes          – one row per employee: Rank 1 … Rank 5; each ID can vote once.
+ *   Votes          – one row per voter: 6-digit employee ID, Rank 1 … Rank 5; each ID can vote once.
  *   Results        – live ranking: count of 1st, 2nd … 5th-place votes per project, ordered by most 1sts, then 2nds, etc.
  *   Panel Feedback – one row per panelist per project; re-submitting updates the row.
  *
@@ -31,11 +30,10 @@ const FEEDBACK_COLUMNS = [
   ['Other comments', 'comments'],
 ];
 const FEEDBACK_REQUIRED = ['panelist', 'project', 'impressed', 'improve', 'recommendation'];
-const VOTE_HEADERS = ['Timestamp', 'Employee ID', 'Name', ...Array.from({ length: VOTES_PER_EMPLOYEE }, (_, i) => 'Rank ' + (i + 1))];
+const VOTE_HEADERS = ['Timestamp', 'Employee ID', ...Array.from({ length: VOTES_PER_EMPLOYEE }, (_, i) => 'Rank ' + (i + 1))];
 
 /** Run once from the editor after pasting this code: creates all tabs. */
 function setup() {
-  tab('Employees', ['Employee ID', 'Name']);
   votesTab();
   tab('Panel Feedback', FEEDBACK_COLUMNS.map(([h]) => h));
 }
@@ -59,29 +57,20 @@ function doGet() {
 // ---------- Day 1 voting ----------
 function vote(d) {
   if (props().getProperty('VOTING_CLOSED') === 'true') return { ok: false, error: 'Voting is closed.' };
-  const id = String(d.employeeId || '').trim().toUpperCase();
-  if (!/^[A-Z0-9\-\/]{2,20}$/.test(id)) return { ok: false, error: 'Please enter a valid employee ID.' };
+  const id = String(d.employeeId || '').trim();
+  if (!/^\d{6}$/.test(id)) return { ok: false, error: 'Employee ID must be exactly 6 digits.' };
 
   const choices = (Array.isArray(d.choices) ? d.choices : []).map(c => String(c).trim().slice(0, 200)).filter(Boolean);
   if (choices.length !== VOTES_PER_EMPLOYEE || new Set(choices).size !== VOTES_PER_EMPLOYEE)
     return { ok: false, error: `Please rank exactly ${VOTES_PER_EMPLOYEE} different projects.` };
 
-  // Allowlist: if the Employees tab has IDs, only those may vote
-  const emp = tab('Employees', ['Employee ID', 'Name']).getDataRange().getValues().slice(1)
-    .filter(r => String(r[0]).trim());
-  let name = '';
-  if (emp.length) {
-    const hit = emp.find(r => String(r[0]).trim().toUpperCase() === id);
-    if (!hit) return { ok: false, error: 'This employee ID is not on the voter list. Please contact the organisers.' };
-    name = String(hit[1] || '');
-  }
-
   const sh = votesTab();
-  const already = sh.getRange(1, 2, sh.getLastRow(), 1).getValues().some(([v]) => String(v).toUpperCase() === id);
+  // IDs are stored as text ("'" prefix) so leading zeros survive; pad in case a cell was typed as a number
+  const already = sh.getRange(1, 2, sh.getLastRow(), 1).getValues().some(([v]) => String(v).padStart(6, '0') === id);
   if (already) return { ok: false, error: 'This employee ID has already voted.' };
 
-  sh.appendRow([new Date(), "'" + id, name, ...choices.map(clean)]);
-  return { ok: true, name };
+  sh.appendRow([new Date(), "'" + id, ...choices.map(clean)]);
+  return { ok: true };
 }
 
 function votesTab() {
@@ -90,7 +79,7 @@ function votesTab() {
   if (!ss.getSheetByName('Results')) {
     const r = ss.insertSheet('Results');
     const n = VOTES_PER_EMPLOYEE;
-    const col = i => String.fromCharCode(68 + i); // rank columns start at D in Votes
+    const col = i => String.fromCharCode(67 + i); // rank columns start at C in Votes
     const ranks = Array.from({ length: n }, (_, i) => i);
     // per project: how many voters put it 1st, 2nd … nth; order by most 1sts, then most 2nds, and so on
     const counts = ranks.map(i => `MAP(p, LAMBDA(x, COUNTIF(Votes!${col(i)}2:${col(i)}, x)))`).join(', ');

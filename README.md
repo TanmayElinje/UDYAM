@@ -6,7 +6,7 @@ This repo holds the web pages for UDYAM, the C-DAC Kharghar student project pitc
 |---|---|---|
 | Project Showcase | `https://<user>.github.io/<repo>/` | Everyone; the stall QR codes open it |
 | Stall QR codes (print) | `…/qr.html` | Organisers, before Day 1 |
-| Exhibition Voting | `…/voting/` | C-DAC employees on Day 1: rank their top 5 (employee ID, one vote each) |
+| Exhibition Voting | `…/voting/` | C-DAC employees on Day 1: rank their top 5 (6-digit employee ID, one vote each) |
 | Panel Feedback | `…/feedback/` | Panelists on Day 2 (needs the event PIN) |
 
 ```
@@ -27,14 +27,15 @@ In the repo, go to **Settings → Pages**, choose **Deploy from branch**, and se
 ### 2. Backend (one Google Sheet for both voting and feedback)
 1. Create a Google Sheet named **UDYAM – Responses**.
 2. Open **Extensions → Apps Script** and replace the code there with `apps-script/Code.gs`. Save.
-3. Choose `setup` in the function dropdown and click **Run**. Allow the permissions it asks for. This creates the tabs **Employees**, **Votes**, **Results** and **Panel Feedback**.
+3. Choose `setup` in the function dropdown and click **Run**. Allow the permissions it asks for. This creates the tabs **Votes**, **Results** and **Panel Feedback**.
 4. Go to **Project Settings → Script properties** and add the key `PIN` with your event PIN for panelists as the value.
 5. Click **Deploy → New deployment**. Choose the type **Web app**, set *Execute as* to **Me** and *Who has access* to **Anyone**, then click **Deploy**.
 6. Copy the Web app URL, which ends in `/exec`, into `EVENT.endpoint` in `projects.js`. Commit and push.
 
-### 3. Voter list
-Paste all eligible employee IDs into the **Employees** tab, with IDs in column A and names in column B (names are optional and are shown in the thank-you message). Format column A as **Plain text** first, so IDs with leading zeros keep them.
-- Only IDs on this list can vote. If the tab is left empty, any ID is accepted, which isn't recommended.
+### 3. Voter IDs
+You don't need a list of employees. Each voter types their 6-digit employee ID, and it's saved with their vote in the **Votes** tab.
+- The ID must be exactly 6 digits.
+- If an ID has already voted, any later vote with it is rejected.
 
 ## Event timeline
 
@@ -62,7 +63,7 @@ Paste all eligible employee IDs into the **Employees** tab, with IDs in column A
 
 ## Notes
 - Everything in this repo is public. Leave `members: []` or `code: ''` empty for any team that shouldn't have those shown publicly.
-- **Voting security:** employee IDs aren't secret, so someone who knows a colleague's ID could vote as that colleague. The Votes tab records every vote with its time, so anything unusual can be checked. If this matters, ask voters to vote in person at a desk where IDs are checked.
+- **Voting security:** IDs aren't checked against a list of real employees. Anyone could type an unused 6-digit number and vote, and someone who knows a colleague's ID could vote as that colleague. The Votes tab records every ID with its time, so suspicious entries can be checked and deleted before announcing the top 5. If this matters, check IDs at a voting desk at the venue.
 - Votes store project titles. Don't rename a project in `projects.js` after voting starts.
 - Don't change a project's `id` after printing its QR code, or that code will stop pointing to its card.
 - `qr.html` loads its QR library from a CDN, so open it online.

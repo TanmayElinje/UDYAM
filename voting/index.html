@@ -89,7 +89,7 @@
   <form id="f" novalidate>
     <section class="panel">
       <label class="q req" for="emp">Employee ID</label>
-      <input type="text" id="emp" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. E12345" required>
+      <input type="text" id="emp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6-digit employee ID" required style="letter-spacing:.3em;font-variant-numeric:tabular-nums">
       <p class="hint">One vote per employee ID. Your ranking can't be changed after you submit.</p>
     </section>
 
@@ -186,6 +186,9 @@ $('slots').addEventListener('click', e => {
 });
 render();
 
+// digits only, max 6
+$('emp').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+
 function show(kind, html) { $('msg').className = 'msg ' + kind; $('msg').innerHTML = html; $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
 function confetti() {
@@ -219,8 +222,8 @@ function done(name, ranking) {
 
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
-  const employeeId = $('emp').value.trim().toUpperCase();
-  if (!employeeId) { $('emp').focus(); return show('err', 'Please enter your employee ID.'); }
+  const employeeId = $('emp').value.trim();
+  if (!/^\d{6}$/.test(employeeId)) { $('emp').focus(); return show('err', 'Please enter your 6-digit employee ID.'); }
   if (order.length !== NEEDED) return show('err', `Please rank exactly ${NEEDED} projects.`);
   if (!confirm(`Submit your ranking?\n\n${order.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\nThis can't be changed afterwards.`)) return;
 
@@ -234,7 +237,7 @@ $('f').addEventListener('submit', async e => {
     return show('err', 'Could not reach the server. Your ranking is still here – check your connection and try again.');
   }
   if (!out.ok) { render(); return show('err', esc(out.error || 'Vote failed. Please try again.')); }
-  done(out.name, order);
+  done('', order);
 });
 </script>
 </body>
