@@ -232,7 +232,7 @@
         <h2 style="margin:0;flex:1">Download feedback by team</h2>
         <button class="ghost sm" id="fbCsv">⬇ All feedback (CSV)</button>
       </div>
-      <p class="hint">Each team's report opens in any browser – print it or save as PDF to share with the team.</p>
+      <p class="hint">Each team's report downloads as a PDF, ready to share with the team.</p>
       <div id="fbTeams"></div>
     </div>
     <div class="panel">
@@ -582,7 +582,7 @@ function renderFbTeams() {
   $('fbTeams').innerHTML = teams.length ? teams.map(t => {
     const n = fb.filter(f => f.project === t).length;
     return `<div class="fbrow"><b>${esc(t)}</b><span class="hint">${n} response${n === 1 ? '' : 's'}</span>
-      <button class="ghost sm" data-fbdl="${esc(t)}" ${n ? '' : 'disabled'}>⬇ Download report</button></div>`;
+      <button class="ghost sm" data-fbdl="${esc(t)}" ${n ? '' : 'disabled'}>⬇ Download PDF</button></div>`;
   }).join('') : '<p class="empty">No finalist teams yet – mark finalists under Teams.</p>';
 }
 $('fbTeams').addEventListener('click', e => { const b = e.target.closest('[data-fbdl]'); if (b) teamReport(b.dataset.fbdl); });
@@ -592,51 +592,88 @@ $('fbCsv').onclick = () => {
     ...data.feedback.map(f => [f.time, f.project, f.panelist, ...FB_FIELDS.map(([, g]) => g(f))])]);
 };
 
-/** A self-contained, print-ready HTML report of one team's panel feedback. */
-function teamReport(team) {
+/** Loads jsPDF on first use (only the admin ever needs it). */
+let jsPDFReady = null;
+function loadJsPDF() {
+  return jsPDFReady ||= new Promise((resolve, reject) => {
+    const sc = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js' });
+    sc.onload = () => resolve(window.jspdf.jsPDF);
+    sc.onerror = () => { jsPDFReady = null; sc.remove(); reject(new Error('load')); };
+    document.head.appendChild(sc);
+  });
+}
+
+/** One team's panel feedback as a downloadable A4 PDF (selectable text). */
+async function teamReport(team) {
+  let JsPDF;
+  try { JsPDF = await loadJsPDF(); } catch (_) { return toast('err', 'Could not load the PDF tool – check the internet connection'); }
   const list = data.feedback.filter(f => f.project === team);
-  const ev = data.config.event;
+  const ev = data.config.event, title = ev.title || 'UDYAM';
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 16, CW = W - 2 * M, BOTTOM = H - 18;
+  const INK = [26, 29, 43], MUTED = [106, 112, 136], VIOLET = [107, 92, 240], PINK = [255, 122, 156];
+  // built-in PDF fonts cover Western characters only; anything else becomes '?'
+  const clean = v => String(v ?? '').replace(/\r/g, '').replace(/[^\n\x20-\x7E\xA0-\xFF–—‘’“”•…€]/g, '?');
+  const lh = size => size * 0.3528 * 1.4;            // line height in mm for a font size in pt
+  const lines = (str, size, width, style = 'normal') => { doc.setFont('helvetica', style); doc.setFontSize(size); return doc.splitTextToSize(clean(str), width); };
+  let y = M;
+  const newPageIfNeeded = h => { if (y + h > BOTTOM) { doc.addPage(); y = M; } };
+  const write = (str, { size = 10, style = 'normal', color = INK, x = M, width = CW - (x - M), gap = 1.2, align } = {}) => {
+    const ls = lines(str, size, width, style);
+    doc.setTextColor(...color);
+    ls.forEach(l => { newPageIfNeeded(lh(size)); doc.text(l, align === 'center' ? W / 2 : x, y, { baseline: 'top', align }); y += lh(size); });
+    y += gap;
+  };
   const tally = vals => { const m = new Map(); vals.filter(Boolean).forEach(v => m.set(v, (m.get(v) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]); };
-  const chips = pairs => pairs.length ? pairs.map(([v, n]) => `<span class="chip">${esc(v)} <b>×${n}</b></span>`).join('') : '<span class="none">—</span>';
-  const engagement = tally(list.flatMap(f => String(f.engagement || '').split(', ')));
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(ev.title || 'UDYAM')} – Panel feedback – ${esc(team)}</title>
-<style>
-  @page { size: A4; margin: 16mm; }
-  body { font: 15px/1.55 "Segoe UI", system-ui, Arial, sans-serif; color: #1a1d2b; max-width: 780px; margin: 0 auto; padding: 28px 20px; }
-  header { border-bottom: 3px solid #ff7a9c; padding-bottom: 14px; margin-bottom: 22px; }
-  .ev { font-weight: 900; letter-spacing: .3em; color: #6b5cf0; font-size: 13px; }
-  h1 { margin: 6px 0 2px; font-size: 26px; } h2 { margin: 0; font-size: 20px; color: #3a3f58; font-weight: 700; }
-  .meta { color: #6a7088; margin: 6px 0 0; font-size: 13px; }
-  .summary { display: grid; gap: 10px; background: #f6f5ff; border: 1px solid #e4e0ff; border-radius: 12px; padding: 14px 16px; margin-bottom: 24px; }
-  .summary h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #6a7088; }
-  .chip { display: inline-block; margin: 2px 6px 2px 0; padding: 3px 10px; border-radius: 99px; background: #fff; border: 1px solid #dcd7ff; font-size: 13px; }
-  .none { color: #9aa0b5; }
-  article { border: 1px solid #e3e5ee; border-radius: 12px; padding: 14px 18px; margin: 0 0 16px; break-inside: avoid; }
-  article h3 { margin: 0 0 8px; font-size: 16px; }
-  dt { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6a7088; margin-top: 10px; }
-  dd { margin: 2px 0 0; white-space: pre-wrap; }
-  footer { margin-top: 26px; text-align: center; font-style: italic; color: #6a7088; font-size: 13px; }
-  .printbtn { position: fixed; top: 14px; right: 14px; padding: 8px 14px; border-radius: 10px; border: 1px solid #c9c3ff; background: #fff; cursor: pointer; font: inherit; font-weight: 700; }
-  @media print { .printbtn { display: none; } body { padding: 0; } }
-</style></head><body>
-<button class="printbtn" onclick="print()">Print / Save as PDF</button>
-<header>
-  <div class="ev">${esc(ev.title || 'UDYAM')}</div>
-  <h1>Panel Evaluation &amp; Industry Engagement</h1>
-  <h2>${esc(team)}</h2>
-  <p class="meta">${list.length} panel response${list.length === 1 ? '' : 's'}${ev.edition ? ' · ' + esc(ev.edition) : ''} · generated ${esc(new Date().toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-</header>
-<section class="summary">
-  <div><h3>Overall recommendation</h3>${chips(tally(list.map(f => f.recommendation)))}</div>
-  <div><h3>Level of interest</h3>${chips(tally(list.map(f => f.interest)))}</div>
-  <div><h3>Engagement offered</h3>${chips(engagement)}</div>
-</section>
-${list.map((f, i) => `<article><h3>Panelist ${i + 1}: ${esc(f.panelist)}</h3><dl>${FB_FIELDS.map(([l, g]) => g(f) ? `<dt>${esc(l)}</dt><dd>${esc(g(f))}</dd>` : '').join('')}</dl></article>`).join('')}
-<footer>Thank you to the expert panel for sharing their industry perspective and helping our students take their ideas forward.</footer>
-</body></html>`;
-  saveFile(`UDYAM-panel-feedback-${team.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '')}.html`, html, 'text/html');
-  toast('ok', `Report for "${team}" downloaded`);
+  const tallyText = pairs => pairs.length ? pairs.map(([v, n]) => `${v} ×${n}`).join('     ') : '-';
+
+  // header
+  write(title.toUpperCase().split('').join(' '), { size: 9, style: 'bold', color: VIOLET, gap: 1.5 });
+  write('Panel Evaluation & Industry Engagement', { size: 18, style: 'bold', gap: 0.8 });
+  write(team, { size: 14, style: 'bold', color: [58, 63, 88], gap: 1.2 });
+  write(`${list.length} panel response${list.length === 1 ? '' : 's'}${ev.edition ? '  •  ' + ev.edition : ''}  •  ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, { size: 9, color: MUTED, gap: 3 });
+  doc.setDrawColor(...PINK); doc.setLineWidth(0.8); doc.line(M, y, W - M, y); y += 6;
+
+  // summary box
+  const rows = [
+    ['OVERALL RECOMMENDATION', tallyText(tally(list.map(f => f.recommendation)))],
+    ['LEVEL OF INTEREST', tallyText(tally(list.map(f => f.interest)))],
+    ['ENGAGEMENT OFFERED', tallyText(tally(list.flatMap(f => String(f.engagement || '').split(', '))))],
+  ];
+  const inner = CW - 10;
+  const boxH = 8 + rows.reduce((h, [, v]) => h + lh(7.5) + 1 + lines(v, 10, inner).length * lh(10) + 3, 0);
+  newPageIfNeeded(boxH);
+  doc.setFillColor(246, 245, 255); doc.setDrawColor(228, 224, 255); doc.setLineWidth(0.3);
+  doc.roundedRect(M, y, CW, boxH, 3, 3, 'FD');
+  const boxTop = y; y += 5;
+  rows.forEach(([k, v]) => { write(k, { size: 7.5, style: 'bold', color: MUTED, x: M + 5, width: inner, gap: 1 }); write(v, { size: 10, x: M + 5, width: inner, gap: 3 }); });
+  y = boxTop + boxH + 7;
+
+  // each panelist
+  list.forEach((f, i) => {
+    const fields = FB_FIELDS.map(([l, g]) => [l.toUpperCase(), g(f)]).filter(([, v]) => v);
+    const blockH = lh(12) + 3 + fields.reduce((h, [l, v]) => h + lh(7.5) + 0.8 + lines(v, 10, CW - 5).length * lh(10) + 2.5, 0);
+    if (blockH < BOTTOM - M) newPageIfNeeded(blockH);   // keep a response on one page when it fits
+    else newPageIfNeeded(lh(12) + 20);
+    doc.setFillColor(...PINK); doc.rect(M, y + 0.5, 1.2, lh(12) - 1, 'F');
+    write(`Panelist ${i + 1}: ${f.panelist}`, { size: 12, style: 'bold', x: M + 4, gap: 3 });
+    fields.forEach(([l, v]) => { write(l, { size: 7.5, style: 'bold', color: MUTED, x: M + 5, gap: 0.8 }); write(v, { size: 10, x: M + 5, gap: 2.5 }); });
+    y += 2; doc.setDrawColor(227, 229, 238); doc.setLineWidth(0.3); doc.line(M, y, W - M, y); y += 6;
+  });
+  if (!list.length) write('No panel feedback yet.', { size: 10, color: MUTED });
+
+  write('Thank you to the expert panel for sharing their industry perspective and helping our students take their ideas forward.',
+    { size: 9, style: 'italic', color: MUTED, align: 'center', gap: 0 });
+
+  // footer on every page
+  const pages = doc.getNumberOfPages();
+  for (let n = 1; n <= pages; n++) {
+    doc.setPage(n); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+    doc.text(clean(`${title} • Panel feedback • ${team}`).slice(0, 110), M, H - 10);
+    doc.text(`Page ${n} of ${pages}`, W - M, H - 10, { align: 'right' });
+  }
+  doc.save(`UDYAM-panel-feedback-${team.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '')}.pdf`);
+  toast('ok', `PDF for "${team}" downloaded`);
 }
 
 // ---------- settings ----------
